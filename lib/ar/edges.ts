@@ -1,38 +1,41 @@
-// Prototype A2: snap the QR-based estimate onto the photo's printed edges.
-// Work happens in detection-image pixels. Plane units are mm (see sheet.ts).
+// Snap an estimate of the photo's position onto its printed edges.
+// Work happens in detection-image pixels; plane units are mm (see frame.ts).
 
+import { qrCorners, type FrameGeometry } from "./frame";
 import { apply, invert, mul, solveLinear, type Mat3, type Pt } from "./homography";
-import { PHOTO, QR, QR_ORIGIN } from "./sheet";
 
 export type Image = { w: number; h: number; data: Uint8ClampedArray }; // RGBA, as from getImageData
-type Edge = { axis: "x" | "y"; c: number; len: number; name: string }; // the plane line axis = c, running 0..len
+type Edge = { index: number; axis: "x" | "y"; c: number; len: number; name: string }; // the plane line axis = c, running 0..len
 export type EdgePoint = { p: Pt; ok: boolean };
 export type Snap = { H: Mat3; points: EdgePoint[]; inliers: number; total: number; rmsMm: number };
 export type SnapResult = Snap | { fail: string; points: EdgePoint[] };
 /** What the photo's edge looks like across each sample position: brightness at SIG_MM, normalised. [edge][sample] */
 export type Signatures = (Float32Array | null)[][];
 
-const EDGES: Edge[] = [
-  { axis: "y", c: 0, len: PHOTO.w, name: "top" },
-  { axis: "x", c: PHOTO.w, len: PHOTO.h, name: "right" },
-  { axis: "y", c: PHOTO.h, len: PHOTO.w, name: "bottom" },
-  { axis: "x", c: 0, len: PHOTO.h, name: "left" },
+const edgesOf = ({ photo }: FrameGeometry): Edge[] => [
+  { index: 0, axis: "y", c: 0, len: photo.w, name: "top" },
+  { index: 1, axis: "x", c: photo.w, len: photo.h, name: "right" },
+  { index: 2, axis: "y", c: photo.h, len: photo.w, name: "bottom" },
+  { index: 3, axis: "x", c: 0, len: photo.h, name: "left" },
 ];
 const SAMPLES = 24; // per edge
 const MIN_SUPPORT = 6; // samples that must agree on an edge line
 const FLOOR = 5; // minimum brightness step (half-difference, 0-255) for an edge candidate
-const QR_ZONE = { x0: QR_ORIGIN.x - QR.quiet, y0: QR_ORIGIN.y - QR.quiet }; // QR box + the strip to the photo's edges
+const QR_NEAR_MM = 12; // a QR box this close to a photo edge puts its own edges inside that edge's search
 // Offsets across the edge in plane mm (+ = outward, away from the photo). Measured in mm, so distance does not change them.
 const SIG_MM = [-3, -2, -1, -0.5, 0.5, 1, 2, 3];
 const SIG_MATCH = 0.5; // minimum correlation between a candidate and the recorded signature
 
-/** Luminance at a sub-pixel position (bilinear), or NaN outside the image. */
+/**
+ * Luminance at a sub-pixel position (bilinear), or NaN outside the image. Pixel i covers [i, i + 1), so its value
+ * sits at i + 0.5 — the same convention as the camera image, jsQR's corners and the CSS overlay.
+ */
 function lum(img: Image, x: number, y: number): number {
-  const x0 = Math.floor(x);
-  const y0 = Math.floor(y);
+  const x0 = Math.floor(x - 0.5);
+  const y0 = Math.floor(y - 0.5);
   if (x0 < 0 || y0 < 0 || x0 >= img.w - 1 || y0 >= img.h - 1) return NaN;
-  const fx = x - x0;
-  const fy = y - y0;
+  const fx = x - 0.5 - x0;
+  const fy = y - 0.5 - y0;
   const d = img.data;
   const L = (xx: number, yy: number) => {
     const i = (yy * img.w + xx) * 4;
@@ -41,7 +44,18 @@ function lum(img: Image, x: number, y: number): number {
   return (L(x0, y0) * (1 - fx) + L(x0 + 1, y0) * fx) * (1 - fy) + (L(x0, y0 + 1) * (1 - fx) + L(x0 + 1, y0 + 1) * fx) * fy;
 }
 
-type Sample = { edge: Edge; idx: number; origin: Pt; out: Pt; cands: Pt[] }; // out: image px per plane mm, outward
+type Sample = { edge: Edge; origin: Pt; cands: Pt[] };
+
+/** True when edge point P lies alongside the QR box (with its quiet zone) and the box is close to that edge. */
+function besideQr({ qr, quiet }: FrameGeometry, edge: Edge, P: Pt): boolean {
+  const x0 = qr.x - quiet;
+  const x1 = qr.x + qr.size + quiet;
+  const y0 = qr.y - quiet;
+  const y1 = qr.y + qr.size + quiet;
+  const [along, lo, hi, nearLo, nearHi] = edge.axis === "y" ? [P.x, x0, x1, y0, y1] : [P.y, y0, y1, x0, x1];
+  const gapToEdge = edge.c < nearLo ? nearLo - edge.c : edge.c > nearHi ? edge.c - nearHi : 0;
+  return along >= lo && along <= hi && gapToEdge <= QR_NEAR_MM;
+}
 
 /** Every brightness step along origin + t·n, |t| ≤ r, as sub-pixel points (strongest three). */
 function candidates(img: Image, origin: Pt, n: Pt, r: number): Pt[] {
@@ -93,11 +107,11 @@ function signatureAt(img: Image, p: Pt, out: Pt): Float32Array | null {
 const correlate = (a: Float32Array, b: Float32Array) => a.reduce((sum, x, k) => sum + x * b[k], 0);
 
 /** Record what the photo's edges look like, from a trusted fit (QR code and edges agreeing). */
-export function captureSignatures(img: Image, H: Mat3): Signatures {
-  return EDGES.map((edge) =>
+export function captureSignatures(img: Image, H: Mat3, frame: FrameGeometry): Signatures {
+  return edgesOf(frame).map((edge) =>
     Array.from({ length: SAMPLES }, (_, i) => {
       const { P, out } = edgePoint(edge, i);
-      if (P.x >= QR_ZONE.x0 && P.y >= QR_ZONE.y0) return null;
+      if (besideQr(frame, edge, P)) return null;
       const a = apply(H, P);
       const b = apply(H, { x: P.x + out.x, y: P.y + out.y });
       return signatureAt(img, a, { x: b.x - a.x, y: b.y - a.y });
@@ -106,26 +120,25 @@ export function captureSignatures(img: Image, H: Mat3): Signatures {
 }
 
 /** Sample across each edge at the positions H predicts. With signatures, keep only candidates that look like the photo's edge. */
-function sampleEdges(img: Image, H: Mat3, edges: Edge[], r: number, sigs: Signatures | null): Sample[] {
+function sampleEdges(img: Image, H: Mat3, frame: FrameGeometry, edges: Edge[], r: number, sigs: Signatures | null): Sample[] {
   const out: Sample[] = [];
   for (const edge of edges) {
-    const ei = EDGES.indexOf(edge);
     for (let i = 0; i < SAMPLES; i++) {
       const { P, out: o } = edgePoint(edge, i);
-      if (P.x >= QR_ZONE.x0 && P.y >= QR_ZONE.y0) continue; // the QR box's own edges would be found instead
+      if (besideQr(frame, edge, P)) continue; // the QR box's own edges would be found instead
       const a = apply(H, P);
       const b = apply(H, { x: P.x + o.x, y: P.y + o.y });
       const perMm = { x: b.x - a.x, y: b.y - a.y };
       const len = Math.hypot(perMm.x, perMm.y);
       let cands = candidates(img, a, { x: perMm.x / len, y: perMm.y / len }, r);
-      const sig = sigs?.[ei][i];
+      const sig = sigs?.[edge.index][i];
       if (sig) {
         cands = cands.filter((c) => {
           const here = signatureAt(img, c, perMm);
           return here !== null && correlate(sig, here) >= SIG_MATCH;
         });
       }
-      out.push({ edge, idx: i, origin: a, out: perMm, cands });
+      out.push({ edge, origin: a, cands });
     }
   }
   return out;
@@ -219,13 +232,15 @@ function residual(Hinv: Mat3, f: Found): number {
 export function snapToEdges(
   img: Image,
   H0: Mat3,
+  frame: FrameGeometry,
   qrImg: Pt[] | null,
-  qrPlane: Pt[],
   opts: { sigs?: Signatures | null; wide?: boolean; trace?: (line: string) => void } = {},
 ): SnapResult {
   const { sigs = null, wide = false, trace } = opts;
+  const EDGES = edgesOf(frame);
+  const qrPlane = qrCorners(frame);
   const qr = qrImg ? qrImg.map((p, i) => ({ img: p, plane: qrPlane[i] })) : [];
-  const qc = { x: QR_ORIGIN.x + QR.size / 2, y: QR_ORIGIN.y + QR.size / 2 };
+  const qc = { x: frame.qr.x + frame.qr.size / 2, y: frame.qr.y + frame.qr.size / 2 };
   const gap = (e: Edge) => Math.abs((e.axis === "x" ? qc.x : qc.y) - e.c);
   const nearest = [...EDGES].sort((a, b) => gap(a) - gap(b)).slice(0, 2);
   const stages = qrImg
@@ -248,7 +263,7 @@ export function snapToEdges(
   let rmsMm = 0;
   let total = 0;
   for (const stage of stages) {
-    const samples = sampleEdges(img, H, stage.edges, stage.r, sigs);
+    const samples = sampleEdges(img, H, frame, stage.edges, stage.r, sigs);
     total = samples.length;
     found = stage.edges.flatMap((edge) => edgeLine(samples.filter((s) => s.edge === edge), 1.2).map((p) => ({ p, edge })));
     const edgesSeen = stage.edges.filter((e) => found.some((f) => f.edge === e));

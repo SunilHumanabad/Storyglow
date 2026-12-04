@@ -8,9 +8,9 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { captureSignatures, snapToEdges, type EdgePoint, type Signatures } from "../lib/edges";
-import { apply, cssMatrix3d, homography, mul, poseFromHomography, type Mat3, type Pt } from "../lib/homography";
-import { PHOTO, PHOTO_CORNERS, QR, QR_CORNERS, QR_ORIGIN } from "../lib/sheet";
+import { captureSignatures, snapToEdges, type EdgePoint, type Signatures } from "@/lib/ar/edges";
+import { apply, cssMatrix3d, homography, mul, poseFromHomography, type Mat3, type Pt } from "@/lib/ar/homography";
+import { PHOTO, PHOTO_CORNERS, QR, QR_CORNERS, QR_ORIGIN, SHEET_FRAME } from "../lib/sheet";
 
 const PX_PER_MM = 4; // CSS size of the flat layer before it is warped onto the photo
 const HOLD_MS = 400; // tracking: a good measurement within this long
@@ -247,7 +247,7 @@ export default function QrAnchor() {
             const t1 = performance.now();
             const log = cfg.trace && now - lastTrace > 1000 ? (l: string) => console.log(`[snap] ${l}`) : undefined;
             if (log) lastTrace = now;
-            const snap = snapToEdges(img, H0, qrImg, QR_CORNERS, { sigs, wide: !H && unseen >= HOLD_MS, trace: log });
+            const snap = snapToEdges(img, H0, SHEET_FRAME, qrImg, { sigs, wide: !H && unseen >= HOLD_MS, trace: log });
             log?.("H" in snap ? "ok" : `fail: ${snap.fail}`);
             const ms = performance.now() - t1;
             snapMs = snapMs ? snapMs * 0.9 + ms * 0.1 : ms;
@@ -255,7 +255,7 @@ export default function QrAnchor() {
             if ("H" in snap) {
               H = snap.H;
               edgeLocked = true;
-              if (qrImg && snap.rmsMm < 0.15) sigs = captureSignatures(img, snap.H); // QR and edges agree: trusted
+              if (qrImg && snap.rmsMm < 0.15) sigs = captureSignatures(img, snap.H, SHEET_FRAME); // QR and edges agree: trusted
               source = qrImg ? "QR + edges" : "edges only";
               edges = `${snap.inliers}/${snap.total} points, ${snap.rmsMm.toFixed(2)} mm rms`;
             } else {

@@ -10,7 +10,7 @@ Status: framework, hosting and the AR stack chosen; the rest is open. Record eac
 | UI library | React | 19.3.1 | Comes with Next.js | |
 | Language | TypeScript | 5.9.3 | create-next-app default; owner agreed | |
 | AR: QR decoding | jsQR | 1.4.0 | Pure JS; read once, then every 10th frame ([ADR 0005](../architecture/adr/0005-ar-libraries-and-video-anchoring.md)) | |
-| AR: tracking | Own code (homography, edge snapping, signatures) | – | No upload-free AR SDK fits ([ADR 0004](../architecture/adr/0004-track-photo-by-qr-and-printed-edges.md)) | `app/spike/lib/` until M2 |
+| AR: tracking | Own code (homography, edge snapping, signatures) | – | No upload-free AR SDK fits ([ADR 0004](../architecture/adr/0004-track-photo-by-qr-and-printed-edges.md)) | `lib/ar/` |
 | AR: 3D rendering | three.js | 0.187.0 | Extruded 3D text, WebGL ([ADR 0005](../architecture/adr/0005-ar-libraries-and-video-anchoring.md)) | |
 | AR: video | YouTube embed in a CSS `matrix3d` layer | – | Only permitted way to show YouTube; stays on the photo ([ADR 0005](../architecture/adr/0005-ar-libraries-and-video-anchoring.md)) | |
 | QR generation | qrcode | 1.5.4 | AR-2 | |
@@ -23,7 +23,7 @@ Status: framework, hosting and the AR stack chosen; the rest is open. Record eac
 | AI / LLM | None: the PRD has no AI features | | | |
 | Hosting / deploy | Vercel, Hobby plan (free) | | Owner's choice ([ADR 0003](../architecture/adr/0003-host-on-vercel-hobby.md)) | |
 | Email (password resets) | TBD: free tier | | PRD ED-7 | |
-| Testing | TBD | | | |
+| Testing | Vitest, node environment | 5.1.2 | Runs the TypeScript tracking math directly, no browser needed; `npm test` runs `tests/**/*.test.ts` | `vitest.config.mts` |
 
 For each technology that needs more than a row, add a file in this folder (copy [_template.md](_template.md)) and link it from the table.
 

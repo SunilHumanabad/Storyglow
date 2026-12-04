@@ -12,7 +12,7 @@ import puppeteer, { type Page } from "puppeteer-core";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { homography, mul, cssMatrix3d, apply } from "../../../../app/spike/lib/homography.ts";
+import { homography, mul, cssMatrix3d, apply } from "../../../../lib/ar/homography.ts";
 import { PHOTO, PHOTO_CORNERS, QR_CORNERS } from "../../../../app/spike/lib/sheet.ts";
 
 const DIR = process.env.SPIKE_OUT ?? mkdtempSync(join(tmpdir(), "storyglow-spike-"));
