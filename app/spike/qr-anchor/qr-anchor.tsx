@@ -112,7 +112,7 @@ export default function QrAnchor() {
         import("three"),
         import("three/addons/loaders/FontLoader.js"),
         import("three/addons/geometries/TextGeometry.js"),
-        fetch("/spike/droid_sans_bold.typeface.json").then((r) => r.json()),
+        fetch("/fonts/droid_sans_bold.typeface.json").then((r) => r.json()),
       ]);
       if (stopped) return;
 
