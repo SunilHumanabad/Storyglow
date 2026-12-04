@@ -69,7 +69,8 @@ If no approach meets these on iOS, stop and revisit the product promise: for exa
 - [x] Synthetic-camera check of A in headless Chrome (results below)
 - [x] Prototype A2: A + snapping to the photo's printed edges, with edge-only tracking when the QR code is lost (same page; "snap to photo edges" toggle compares A and A2)
 - [x] Synthetic-camera check of A2 (results below)
-- [ ] Owner tries A2 with a webcam and a printed or on-screen sheet
+- [x] Owner tries A2 with a webcam and a printed or on-screen sheet: working (2026-12-04)
+- [ ] Phones: iOS Safari and Android Chrome over HTTPS, including the YouTube video
 - [ ] Run the test matrix and record the results in this file
 - [ ] If A2 falls short on real frames: prototype C
 - [ ] Write ADR 0004 (tracking approach) and ADR 0005 (AR libraries); update `.claude/techstacks/README.md`
@@ -93,6 +94,7 @@ The results table below, filled in for every device and condition, plus a short 
 | A2, detect 960 px | same | 30° / 15° tilt, blur 1.2 px, JPEG quality 70 | Locked | Photo corners **0.8 px** (A: 15 px) |
 | A2, detect 1280 px | same | 50° / 25° tilt | Locked | Photo corners **0.6 px** (A: 41 px) |
 | A2, detect 1280 px, QR detection off after 3 s | same | 50° / 25° tilt | Locked by edges alone | Photo corners **0.6 px** after 5 s with no QR code |
+| A2, default settings | Owner's laptop webcam, desktop browser | Owner's own setup | Working (owner's report) | No numbers recorded |
 
 Synthetic camera ([spike-m1/e2e.mts](spike-m1/e2e.mts)): the test sheet rendered through a known pinhole camera (60° field of view) and fed to Chrome as a fake webcam, so every error is measured against ground truth. It has no blur, noise or motion, so real jitter is still unmeasured.
 
