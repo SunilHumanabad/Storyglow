@@ -11,7 +11,7 @@ The roadmap and where things stand. Each work item's detailed plan lives in `.cl
 | Project setup: `.claude/` structure, skills, tools, doc templates | [ADR 0001](.claude/architecture/adr/0001-vendor-claude-tooling-into-the-project.md) | Done |
 | PRD v0.3: owner's decisions recorded | [PRD.md](PRD.md) | Done; final `vercel.app` name to come |
 | Next.js app scaffolded at the repo root | [ADR 0002](.claude/architecture/adr/0002-use-nextjs.md) | Done |
-| M1 AR feasibility spike | [plan](.claude/plan/plans/2026-12-04-m1-ar-feasibility-spike.md) | Next |
+| M1 AR feasibility spike | [plan](.claude/plan/plans/2026-12-04-m1-ar-feasibility-spike.md) | In progress on branch `spike/m1-qr-anchor`: prototype A built and measured; awaiting the owner's webcam test |
 
 ## Milestones
 
@@ -20,7 +20,7 @@ One release, 1.0, once every requirement in the PRD is built. The milestones set
 | # | Milestone | Goal | Requirements | Status |
 |---|---|---|---|---|
 | M0 | Foundation | Setup, PRD decisions, git and GitHub, Next.js app, Vercel project connected | | In progress: Vercel connection pending (owner) |
-| M1 | AR feasibility spike | Pick a tracking approach that needs no photo upload; prove anchored YouTube playback on iOS Safari and Android Chrome; choose the AR libraries | AR-4–AR-8, TX-3, VW-2, VW-4 | Next |
+| M1 | AR feasibility spike | Pick a tracking approach that needs no photo upload; prove anchored YouTube playback on iOS Safari and Android Chrome; choose the AR libraries | AR-4–AR-8, TX-3, VW-2, VW-4 | In progress |
 | M2 | Viewer core | Scan → permission explainer → tracking → anchored video and 3D text → play/pause and tap-to-reveal → fallback. Uses a hand-written experience file | AR-3–AR-6, TX-1, TX-2, TX-4, TX-6, IN-2, IN-3, VW-1–VW-5 | Not started |
 | M3 | Creator core | Creator accounts (sign-up, login, password reset), my experiences list, frame setup, YouTube link check, scene editor for desktop and phone with free 3D text placement and guides, element controls, live preview, drafts, publish, QR download with print guidance | AR-1, AR-2, AR-7, AR-8, TX-3, IN-1, ED-1–ED-10 | Not started |
 | M4 | Full feature set | Text animations and advanced styling, effects, 3D objects, info pop-up, call-to-action and link buttons, tap-to-play audio, several video moments, next and previous scenes | TX-5, TX-7, IN-4–IN-11 | Not started |

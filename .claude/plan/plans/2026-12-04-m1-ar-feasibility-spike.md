@@ -1,7 +1,7 @@
 # M1: AR feasibility spike
 
 Date: 2026-12-04
-Status: Draft
+Status: In progress (branch `spike/m1-qr-anchor`)
 PRD requirements: AR-4, AR-5, AR-6, AR-7, AR-8, TX-3, VW-2, VW-4
 
 ## Goal
@@ -63,9 +63,11 @@ If no approach meets these on iOS, stop and revisit the product promise: for exa
 - [x] Initialize git (needed for compound-engineering) and connect the GitHub repository (see REPO.md)
 - [ ] Import the GitHub repository into Vercel (Hobby), so each push gives an HTTPS preview URL that phones will open the camera on
 - [x] Scaffold the Next.js app at the repo root (spike pages go under `app/spike/`)
-- [ ] Prototype A: QR corner detection and pose, a flat rectangle anchored over the frame (`/ce-prototype`)
-- [ ] Prototype video anchoring: YouTube iframe moved by CSS 3D transforms using A's pose
-- [ ] Add a 3D text element in a WebGL layer sharing the same pose, to test the coordinate system
+- [x] Prototype A: QR corner detection and pose, a flat outline anchored over the photo (`/spike/qr-anchor`, test sheet at `/spike/marker`)
+- [x] Prototype video anchoring: YouTube iframe moved by CSS 3D transforms using A's pose (built; needs a real video and a human to check)
+- [x] Add a 3D text element in a WebGL layer sharing the same pose, to test the coordinate system
+- [x] Synthetic-camera check of A in headless Chrome (results below)
+- [ ] Owner tries A with a webcam and a printed or on-screen sheet
 - [ ] Run the test matrix and record the results in this file
 - [ ] If A falls short: prototype C, then B
 - [ ] Write ADR 0004 (tracking approach) and ADR 0005 (AR libraries); update `.claude/techstacks/README.md`
@@ -79,7 +81,22 @@ The results table below, filled in for every device and condition, plus a short 
 
 | Approach | Device | Condition | Locked? | Notes |
 |---|---|---|---|---|
-| | | | | |
+| A, detect 640 px | Synthetic camera, headless Chrome on the dev laptop | 30° / 15° tilt, QR 115 px wide | Found 100% | QR corners off by 1.4 px; photo corners off by **68 px**. Detect 22 ms |
+| A, detect 960 px | same | same | Found 100% | QR corners 0.6 px; photo corners **15 px** |
+| A, detect 1280 px | same | same | Found 100% | QR corners 0.5 px; photo corners **14 px**. Detect 72 ms, ~9 tries/s |
+| A, detect 640 or 960 px | same | 50° / 25° tilt, QR 87 px wide | **Not found** | Too few pixels per module after downscaling |
+| A, detect 1280 px | same | 50° / 25° tilt | Found 100% | QR corners 0.8 px; photo corners **41 px**. Detect 62 ms |
+
+Synthetic camera ([spike-m1/e2e.mts](spike-m1/e2e.mts)): the test sheet rendered through a known pinhole camera (60° field of view) and fed to Chrome as a fake webcam, so every error is measured against ground truth. It has no blur, noise or motion, so real jitter is still unmeasured.
+
+### Findings so far
+
+1. **jsQR finds the QR code's corners accurately** (0.5–1.4 px) and decodes the URL at every attempt.
+2. **Extrapolating from a small QR code multiplies the error.** The four corners of a 30 mm code define the whole plane, so a sub-pixel corner error becomes a 14–68 px error at the far edge of a 150 mm photo (25–50×). Content near the QR code sits well; content across the photo drifts visibly, worst at steep angles. Real camera noise will turn that into shake.
+3. **Steep angles need full-resolution detection,** which costs 60–70 ms per frame on the laptop (about 9 updates a second). Phones are likely slower, so detection probably belongs in a Web Worker, or a faster decoder (zxing-wasm, or the native BarcodeDetector where it exists).
+4. **The layering works.** The CSS-warped flat layer and the WebGL 3D text share one homography and stay consistent with each other; the 3D text follows the plane's tilt. The camera's field of view is still a guess (slider); it affects only the 3D layer.
+
+Early conclusion: the QR code alone is good for **identifying** the experience and **finding** the photo, but too small a lever to **hold** content aligned across the whole photo. The likely next step is a hybrid: A to find the photo, then refine against the photo's printed edges (long straight lines, approach B), or capture the photo as a runtime image target (approach C).
 
 ## Risks and open questions
 
