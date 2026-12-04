@@ -15,7 +15,7 @@ export default function SpikeIndex() {
           another screen.
         </li>
         <li>
-          <Link className="underline" href="/spike/qr-anchor">Prototype A: QR anchor</Link>: point the camera at the sheet. A cyan outline
+          <Link className="underline" href="/spike/qr-anchor">Prototypes A and A2: QR anchor with photo-edge snapping</Link>: point the camera at the sheet. A cyan outline
           should sit on the photo edge, a magenta one on the QR code, with the video and 3D text attached.
         </li>
       </ol>

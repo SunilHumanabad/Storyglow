@@ -6,6 +6,14 @@
 export const PHOTO = { w: 150, h: 100 }; // a 15 × 10 cm (6 × 4 in) landscape print
 export const QR = { size: 30, quiet: 5, inset: 4 }; // symbol side, white quiet zone, gap to the photo edge
 
+/** The photo's corners on the plane: top-left, top-right, bottom-right, bottom-left. */
+export const PHOTO_CORNERS = [
+  { x: 0, y: 0 },
+  { x: PHOTO.w, y: 0 },
+  { x: PHOTO.w, y: PHOTO.h },
+  { x: 0, y: PHOTO.h },
+];
+
 export const QR_ORIGIN = {
   x: PHOTO.w - QR.inset - QR.quiet - QR.size,
   y: PHOTO.h - QR.inset - QR.quiet - QR.size,

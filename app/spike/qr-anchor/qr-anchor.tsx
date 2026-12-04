@@ -1,17 +1,19 @@
 "use client";
 
-// Prototype A of the M1 spike: the printed QR code is the AR marker.
-// Each camera frame: find the QR code's four corners (jsQR), fit the plane-to-image homography,
-// warp a flat layer onto the photo with CSS matrix3d (outline + YouTube iframe), and pose a
-// three.js layer from the same homography (extruded 3D text). Throwaway code.
+// M1 spike prototypes A and A2: the printed QR code is the AR marker, optionally snapped to the photo's edges.
+// Each camera frame: find the QR code's four corners (jsQR); with edge snapping on, refine that estimate
+// against the photo's printed edges (and keep tracking by the edges alone when the QR code is lost).
+// The result is one plane-to-image homography that warps a flat layer onto the photo with CSS matrix3d
+// (outline + YouTube iframe) and poses a three.js layer (extruded 3D text). Throwaway code.
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { cssMatrix3d, homography, mul, poseFromHomography, type Mat3, type Pt } from "../lib/homography";
-import { PHOTO, QR, QR_CORNERS, QR_ORIGIN } from "../lib/sheet";
+import { snapToEdges, type EdgePoint } from "../lib/edges";
+import { apply, cssMatrix3d, homography, mul, poseFromHomography, type Mat3, type Pt } from "../lib/homography";
+import { PHOTO, PHOTO_CORNERS, QR, QR_CORNERS, QR_ORIGIN } from "../lib/sheet";
 
 const PX_PER_MM = 4; // CSS size of the flat layer before it is warped onto the photo
-const HOLD_MS = 400; // keep showing content this long after the QR code is lost
+const HOLD_MS = 400; // keep showing content this long after the last good measurement
 const VIDEO_H = (PHOTO.w * 9) / 16; // a 16:9 video across the photo's full width, centred vertically
 
 type Settings = {
@@ -20,18 +22,26 @@ type Settings = {
   text: boolean;
   label: string;
   youtube: string;
-  follow: number; // 1 = use each detection as is; lower = smoother but laggier
+  follow: number; // 1 = use each measurement as is; lower = smoother but laggier
   hfov: number; // assumed horizontal field of view of the camera, degrees
-  detectW: number; // camera frames are scaled down to this width for QR detection
+  detectW: number; // camera frames are scaled down to this width for detection
+  qr: boolean; // run QR detection (turn off to test edge-only tracking)
+  snap: boolean; // prototype A2: snap to the photo's edges
+  edgeOnly: boolean; // keep tracking by the edges alone when the QR code is lost
+  trace: boolean; // log edge-snapping stages to the console about once a second (?trace=1)
 };
 
 type Stats = {
   tracking: boolean;
+  source: string;
   camera: string;
   detectSize: string;
   detectMs: number;
+  snapMs: number;
   triesPerSec: number;
   foundPct: number;
+  edges: string;
+  updatesPerSec: number;
   jitterPx: number;
   payload: string;
 };
@@ -41,6 +51,8 @@ function youtubeId(input: string): string | null {
   if (/^[\w-]{11}$/.test(s)) return s;
   return s.match(/(?:[?&]v=|youtu\.be\/|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/)?.[1] ?? null;
 }
+
+const scale = (k: number): Mat3 => [k, 0, 0, 0, k, 0, 0, 0, 1];
 
 export default function QrAnchor() {
   const [running, setRunning] = useState(false);
@@ -55,6 +67,10 @@ export default function QrAnchor() {
     follow: 0.6,
     hfov: 60,
     detectW: 960,
+    qr: true,
+    snap: true,
+    edgeOnly: true,
+    trace: false,
   });
   const settingsRef = useRef(settings);
   useEffect(() => {
@@ -65,6 +81,7 @@ export default function QrAnchor() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const planeRef = useRef<HTMLDivElement>(null);
   const glRef = useRef<HTMLCanvasElement>(null);
+  const debugRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     if (!running) return;
@@ -72,6 +89,7 @@ export default function QrAnchor() {
     const video = videoRef.current!;
     const plane = planeRef.current!;
     const glCanvas = glRef.current!;
+    const debug = debugRef.current!;
     let stopped = false;
     let raf = 0;
     let stream: MediaStream | undefined;
@@ -140,18 +158,28 @@ export default function QrAnchor() {
 
       const det = document.createElement("canvas");
       const dctx = det.getContext("2d", { willReadFrequently: true })!;
+      const dbg = debug.getContext("2d")!;
 
       let lastVideoTime = -1;
-      let smoothed: Pt[] | null = null;
+      let lastH: Mat3 | null = null; // last measured plane mm -> camera px
+      let smoothed: Pt[] | null = null; // photo corners in camera px
       let prevRaw: Pt[] | null = null;
       let lastSeen = -Infinity;
+      let edgePoints: EdgePoint[] = []; // camera px
       let detectMs = 0;
+      let snapMs = 0;
       let jitterPx = 0;
       let tries = 0;
       let found = 0;
+      let updates = 0;
       let windowStart = performance.now();
       let payload = "";
+      let source = "";
+      let edges = "–";
       let layoutKey = "";
+      let lastTrace = 0;
+      let frameNo = 0;
+      let edgeLocked = false; // the last frame snapped to the edges
 
       const tick = () => {
         raf = requestAnimationFrame(tick);
@@ -161,7 +189,7 @@ export default function QrAnchor() {
         if (!vw || !vh) return;
         const now = performance.now();
 
-        // 1. Find the QR code in each new camera frame, at reduced resolution.
+        // 1. Measure each new camera frame: QR corners, then the photo's edges.
         if (video.currentTime !== lastVideoTime) {
           lastVideoTime = video.currentTime;
           const k = Math.min(1, cfg.detectW / vw);
@@ -172,19 +200,54 @@ export default function QrAnchor() {
             det.height = dh;
           }
           dctx.drawImage(video, 0, 0, dw, dh);
-          const t0 = performance.now();
-          const code = jsQR(dctx.getImageData(0, 0, dw, dh).data, dw, dh, { inversionAttempts: "dontInvert" });
-          const ms = performance.now() - t0;
-          detectMs = detectMs ? detectMs * 0.9 + ms * 0.1 : ms;
-          tries++;
-          if (code) {
-            found++;
-            payload = code.data;
-            const L = code.location;
-            const raw = [L.topLeftCorner, L.topRightCorner, L.bottomRightCorner, L.bottomLeftCorner].map((p) => ({
-              x: p.x / k,
-              y: p.y / k,
-            }));
+          const img = { w: dw, h: dh, data: dctx.getImageData(0, 0, dw, dh).data };
+
+          let H: Mat3 | null = null; // plane mm -> detection px
+          let qrImg: Pt[] | null = null;
+          // While the edges hold the lock, the QR code is only re-checked every 10th frame (it is the slow part).
+          frameNo++;
+          const qrDue = !(cfg.snap && cfg.edgeOnly && edgeLocked && now - lastSeen < HOLD_MS) || frameNo % 10 === 0;
+          if (cfg.qr && qrDue) {
+            const t0 = performance.now();
+            const code = jsQR(img.data, dw, dh, { inversionAttempts: "dontInvert" });
+            const ms = performance.now() - t0;
+            detectMs = detectMs ? detectMs * 0.9 + ms * 0.1 : ms;
+            tries++;
+            if (code) {
+              found++;
+              payload = code.data;
+              const L = code.location;
+              qrImg = [L.topLeftCorner, L.topRightCorner, L.bottomRightCorner, L.bottomLeftCorner];
+              H = homography(QR_CORNERS, qrImg);
+              source = "QR";
+            }
+          }
+          const recent = lastH !== null && now - lastSeen < HOLD_MS;
+          edgePoints = [];
+          edgeLocked = false;
+          if (cfg.snap && (H || (cfg.edgeOnly && recent))) {
+            const t1 = performance.now();
+            const log = cfg.trace && now - lastTrace > 1000 ? (l: string) => console.log(`[snap] ${l}`) : undefined;
+            if (log) lastTrace = now;
+            const snap = snapToEdges(img, H ?? mul(scale(k), lastH!), qrImg, QR_CORNERS, log);
+            log?.("H" in snap ? "ok" : `fail: ${snap.fail}`);
+            const ms = performance.now() - t1;
+            snapMs = snapMs ? snapMs * 0.9 + ms * 0.1 : ms;
+            edgePoints = snap.points.map((e) => ({ p: { x: e.p.x / k, y: e.p.y / k }, ok: e.ok }));
+            if ("H" in snap) {
+              H = snap.H;
+              edgeLocked = true;
+              source = qrImg ? "QR + edges" : "edges only";
+              edges = `${snap.inliers}/${snap.total} points, ${snap.rmsMm.toFixed(2)} mm rms`;
+            } else {
+              edges = `rejected (${snap.fail})`;
+              if (qrImg) source = "QR (edges rejected)";
+            }
+          }
+
+          if (H) {
+            const Hcam = mul(scale(1 / k), H);
+            const raw = PHOTO_CORNERS.map((P) => apply(Hcam, P));
             const fresh = now - lastSeen < HOLD_MS;
             if (prevRaw && fresh) {
               const prev = prevRaw;
@@ -200,12 +263,14 @@ export default function QrAnchor() {
                   }))
                 : raw;
             prevRaw = raw;
+            updates++;
+            lastH = Hcam;
             lastSeen = now;
           }
         }
         const tracking = smoothed !== null && now - lastSeen < HOLD_MS;
 
-        // 2. Fit both layers to the displayed video, which fills the stage like object-fit: cover.
+        // 2. Fit every layer to the displayed video, which fills the stage like object-fit: cover.
         const cw = stage.clientWidth;
         const ch = stage.clientHeight;
         const sc = Math.max(cw / vw, ch / vh);
@@ -217,6 +282,8 @@ export default function QrAnchor() {
           renderer.setSize(vw * sc, vh * sc);
           glCanvas.style.left = `${ox}px`;
           glCanvas.style.top = `${oy}px`;
+          debug.width = cw;
+          debug.height = ch;
           camera.aspect = vw / vh;
         }
         const f = vw / 2 / Math.tan((cfg.hfov * Math.PI) / 360);
@@ -227,10 +294,9 @@ export default function QrAnchor() {
         plane.style.visibility = tracking ? "visible" : "hidden";
         anchor.visible = tracking;
         if (tracking && smoothed) {
-          const H = homography(QR_CORNERS, smoothed); // plane mm -> camera px
+          const H = homography(PHOTO_CORNERS, smoothed); // plane mm -> camera px
           const toStage: Mat3 = [sc, 0, ox, 0, sc, oy, 0, 0, 1]; // camera px -> stage CSS px
-          const fromLayer: Mat3 = [1 / PX_PER_MM, 0, 0, 0, 1 / PX_PER_MM, 0, 0, 0, 1]; // layer px -> plane mm
-          plane.style.transform = cssMatrix3d(mul(mul(toStage, H), fromLayer));
+          plane.style.transform = cssMatrix3d(mul(mul(toStage, H), scale(1 / PX_PER_MM)));
           anchor.matrix.fromArray(poseFromHomography(H, f, vw / 2, vh / 2));
           anchor.matrixWorldNeedsUpdate = true;
         }
@@ -238,21 +304,34 @@ export default function QrAnchor() {
         if (textMesh) textMesh.visible = cfg.text;
         renderer.render(scene, camera);
 
+        dbg.clearRect(0, 0, debug.width, debug.height);
+        if (cfg.outline) {
+          for (const e of edgePoints) {
+            dbg.fillStyle = e.ok ? "#4ade80" : "#f87171";
+            dbg.fillRect(e.p.x * sc + ox - 2, e.p.y * sc + oy - 2, 4, 4);
+          }
+        }
+
         // 4. Numbers for the HUD, once a second.
         if (now - windowStart >= 1000) {
           setStats({
             tracking,
+            source: tracking ? source : "lost",
             camera: `${vw}×${vh}`,
             detectSize: `${det.width}×${det.height}`,
             detectMs,
+            snapMs,
             triesPerSec: (tries * 1000) / (now - windowStart),
             foundPct: tries ? (100 * found) / tries : 0,
+            edges: cfg.snap ? edges : "off",
+            updatesPerSec: (updates * 1000) / (now - windowStart),
             jitterPx,
             payload,
           });
           windowStart = now;
           tries = 0;
           found = 0;
+          updates = 0;
         }
       };
       tick();
@@ -276,6 +355,14 @@ export default function QrAnchor() {
   const ytId = youtubeId(settings.youtube);
   const set = (patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch }));
   const px = (mm: number) => mm * PX_PER_MM;
+  const toggles: [keyof Settings, string][] = [
+    ["outline", "outline"],
+    ["video", "video"],
+    ["text", "3D text"],
+    ["qr", "QR detection"],
+    ["snap", "snap to photo edges"],
+    ["edgeOnly", "edges alone when QR lost"],
+  ];
 
   return (
     <div ref={stageRef} className="fixed inset-0 overflow-hidden bg-black text-white select-none">
@@ -308,24 +395,32 @@ export default function QrAnchor() {
       </div>
 
       <canvas ref={glRef} className="pointer-events-none absolute" />
+      <canvas ref={debugRef} className="pointer-events-none absolute inset-0" />
 
       {!running && (
         <div className="absolute inset-0 flex items-center justify-center p-6">
           <div className="max-w-sm space-y-3 rounded-xl bg-neutral-900 p-5 text-sm leading-6">
-            <h1 className="text-base font-semibold">Prototype A: QR code as the AR marker</h1>
+            <h1 className="text-base font-semibold">Prototype A2: QR code + photo-edge snapping</h1>
             <ol className="list-decimal space-y-1 pl-5 text-neutral-300">
               <li>
                 Print the <Link className="underline" href="/spike/marker">test sheet</Link>, or open it on another screen.
               </li>
               <li>Start the camera and point it at the sheet.</li>
               <li>Paste a YouTube link in Controls to anchor a video.</li>
+              <li>Turn off &ldquo;snap to photo edges&rdquo; in Controls to compare with the QR code alone (prototype A).</li>
             </ol>
             <p className="text-neutral-400">Camera frames are processed on this device and never uploaded.</p>
             <button
               className="w-full rounded-lg bg-white py-2 font-semibold text-black"
               onClick={() => {
-                const detect = Number(new URLSearchParams(location.search).get("detect")); // for automated runs
+                // Query parameters for automated runs: ?detect=1280&snap=0&noqrafter=3000
+                const q = new URLSearchParams(location.search);
+                const detect = Number(q.get("detect"));
                 if (detect > 0) set({ detectW: detect });
+                if (q.get("snap") === "0") set({ snap: false });
+                if (q.get("trace") === "1") set({ trace: true });
+                const noQrAfter = Number(q.get("noqrafter"));
+                if (noQrAfter > 0) setTimeout(() => set({ qr: false }), noQrAfter);
                 setError(null);
                 setRunning(true);
               }}
@@ -347,14 +442,19 @@ export default function QrAnchor() {
             ) : (
               <>
                 <p className={stats.tracking ? "text-green-400" : "text-amber-400"}>
-                  {stats.tracking ? "Tracking" : "Point the camera at the QR code"}
+                  {stats.tracking ? `Tracking: ${stats.source}` : "Point the camera at the QR code"}
                 </p>
                 <p>camera {stats.camera}, detect at {stats.detectSize}</p>
                 <p>
-                  detect {stats.detectMs.toFixed(1)} ms, {stats.triesPerSec.toFixed(0)} tries/s, found{" "}
-                  {stats.foundPct.toFixed(0)}%
+                  QR {stats.detectMs.toFixed(1)} ms, {stats.triesPerSec.toFixed(0)} tries/s, found {stats.foundPct.toFixed(0)}%
                 </p>
-                <p>corner jitter {stats.jitterPx.toFixed(2)} px (hold still)</p>
+                <p>
+                  edges {stats.edges}
+                  {stats.edges !== "off" && `, ${stats.snapMs.toFixed(1)} ms`}
+                </p>
+                <p>
+                  {stats.updatesPerSec.toFixed(0)} updates/s, photo-corner jitter {stats.jitterPx.toFixed(2)} px (hold still)
+                </p>
                 <p className="max-w-64 truncate">qr: {stats.payload || "–"}</p>
               </>
             )}
@@ -363,11 +463,15 @@ export default function QrAnchor() {
           <details className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] rounded-lg bg-black/70 px-3 py-2 text-xs">
             <summary className="cursor-pointer font-semibold">Controls</summary>
             <div className="mt-2 grid gap-2">
-              <div className="flex flex-wrap gap-3">
-                {(["outline", "video", "text"] as const).map((key) => (
+              <div className="flex max-w-80 flex-wrap gap-x-3 gap-y-1">
+                {toggles.map(([key, label]) => (
                   <label key={key} className="flex items-center gap-1">
-                    <input type="checkbox" checked={settings[key]} onChange={(e) => set({ [key]: e.target.checked })} />
-                    {key === "text" ? "3D text" : key}
+                    <input
+                      type="checkbox"
+                      checked={settings[key] as boolean}
+                      onChange={(e) => set({ [key]: e.target.checked })}
+                    />
+                    {label}
                   </label>
                 ))}
               </div>
@@ -411,7 +515,7 @@ export default function QrAnchor() {
                 />
               </label>
               <label className="flex items-center gap-2">
-                QR detection width
+                Detection width
                 <select
                   className="rounded bg-white/10 px-1 py-0.5"
                   value={settings.detectW}

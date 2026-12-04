@@ -11,7 +11,7 @@ The roadmap and where things stand. Each work item's detailed plan lives in `.cl
 | Project setup: `.claude/` structure, skills, tools, doc templates | [ADR 0001](.claude/architecture/adr/0001-vendor-claude-tooling-into-the-project.md) | Done |
 | PRD v0.3: owner's decisions recorded | [PRD.md](PRD.md) | Done; final `vercel.app` name to come |
 | Next.js app scaffolded at the repo root | [ADR 0002](.claude/architecture/adr/0002-use-nextjs.md) | Done |
-| M1 AR feasibility spike | [plan](.claude/plan/plans/2026-12-04-m1-ar-feasibility-spike.md) | In progress on branch `spike/m1-qr-anchor`: prototype A built and measured; awaiting the owner's webcam test |
+| M1 AR feasibility spike | [plan](.claude/plan/plans/2026-12-04-m1-ar-feasibility-spike.md) | In progress on branch `spike/m1-qr-anchor`: prototypes A and A2 (edge snapping) built and measured; awaiting the owner's webcam test |
 
 ## Milestones
 

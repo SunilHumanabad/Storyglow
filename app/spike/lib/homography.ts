@@ -13,23 +13,38 @@ export function homography(src: Pt[], dst: Pt[]): Mat3 {
     rows.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u]);
     rows.push([0, 0, 0, x, y, 1, -v * x, -v * y, v]);
   }
-  // Gaussian elimination with partial pivoting on the 8×9 augmented matrix.
-  for (let c = 0; c < 8; c++) {
+  return [...solveLinear(rows), 1];
+}
+
+/** Solves the square system given as augmented rows [a1 … an | b] by Gaussian elimination with partial pivoting. */
+export function solveLinear(augmented: number[][]): number[] {
+  const rows = augmented.map((r) => [...r]);
+  const n = rows.length;
+  for (let c = 0; c < n; c++) {
     let p = c;
-    for (let r = c + 1; r < 8; r++) if (Math.abs(rows[r][c]) > Math.abs(rows[p][c])) p = r;
+    for (let r = c + 1; r < n; r++) if (Math.abs(rows[r][c]) > Math.abs(rows[p][c])) p = r;
     [rows[c], rows[p]] = [rows[p], rows[c]];
-    for (let r = c + 1; r < 8; r++) {
+    for (let r = c + 1; r < n; r++) {
       const f = rows[r][c] / rows[c][c];
-      for (let k = c; k < 9; k++) rows[r][k] -= f * rows[c][k];
+      for (let k = c; k <= n; k++) rows[r][k] -= f * rows[c][k];
     }
   }
-  const h = new Array<number>(8).fill(0);
-  for (let r = 7; r >= 0; r--) {
-    let s = rows[r][8];
-    for (let k = r + 1; k < 8; k++) s -= rows[r][k] * h[k];
-    h[r] = s / rows[r][r];
+  const x = new Array<number>(n).fill(0);
+  for (let r = n - 1; r >= 0; r--) {
+    let s = rows[r][n];
+    for (let k = r + 1; k < n; k++) s -= rows[r][k] * x[k];
+    x[r] = s / rows[r][r];
   }
-  return [...h, 1];
+  return x;
+}
+
+export function invert(m: Mat3): Mat3 {
+  const [a, b, c, d, e, f, g, h, i] = m;
+  const A = e * i - f * h;
+  const B = f * g - d * i;
+  const C = d * h - e * g;
+  const det = a * A + b * B + c * C;
+  return [A, c * h - b * i, b * f - c * e, B, a * i - c * g, c * d - a * f, C, b * g - a * h, a * e - b * d].map((v) => v / det);
 }
 
 export function mul(a: Mat3, b: Mat3): Mat3 {

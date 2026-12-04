@@ -67,9 +67,11 @@ If no approach meets these on iOS, stop and revisit the product promise: for exa
 - [x] Prototype video anchoring: YouTube iframe moved by CSS 3D transforms using A's pose (built; needs a real video and a human to check)
 - [x] Add a 3D text element in a WebGL layer sharing the same pose, to test the coordinate system
 - [x] Synthetic-camera check of A in headless Chrome (results below)
-- [ ] Owner tries A with a webcam and a printed or on-screen sheet
+- [x] Prototype A2: A + snapping to the photo's printed edges, with edge-only tracking when the QR code is lost (same page; "snap to photo edges" toggle compares A and A2)
+- [x] Synthetic-camera check of A2 (results below)
+- [ ] Owner tries A2 with a webcam and a printed or on-screen sheet
 - [ ] Run the test matrix and record the results in this file
-- [ ] If A falls short: prototype C, then B
+- [ ] If A2 falls short on real frames: prototype C
 - [ ] Write ADR 0004 (tracking approach) and ADR 0005 (AR libraries); update `.claude/techstacks/README.md`
 - [ ] Update PRD.md: QR print rules (AR-8), the coordinate system (TX-3), the answer to open question 1, supported devices
 
@@ -86,10 +88,15 @@ The results table below, filled in for every device and condition, plus a short 
 | A, detect 1280 px | same | same | Found 100% | QR corners 0.5 px; photo corners **14 px**. Detect 72 ms, ~9 tries/s |
 | A, detect 640 or 960 px | same | 50° / 25° tilt, QR 87 px wide | **Not found** | Too few pixels per module after downscaling |
 | A, detect 1280 px | same | 50° / 25° tilt | Found 100% | QR corners 0.8 px; photo corners **41 px**. Detect 62 ms |
+| A2, detect 640 px | same | 30° / 15° tilt | Locked | Photo corners **1.6 px** (A: 68 px) |
+| A2, detect 960 px | same | 30° / 15° tilt | Locked | Photo corners **0.8 px** (A: 15 px). All 79 edge points kept, 0.03 mm fit |
+| A2, detect 960 px | same | 30° / 15° tilt, blur 1.2 px, JPEG quality 70 | Locked | Photo corners **0.8 px** (A: 15 px) |
+| A2, detect 1280 px | same | 50° / 25° tilt | Locked | Photo corners **0.6 px** (A: 41 px) |
+| A2, detect 1280 px, QR detection off after 3 s | same | 50° / 25° tilt | Locked by edges alone | Photo corners **0.6 px** after 5 s with no QR code |
 
 Synthetic camera ([spike-m1/e2e.mts](spike-m1/e2e.mts)): the test sheet rendered through a known pinhole camera (60° field of view) and fed to Chrome as a fake webcam, so every error is measured against ground truth. It has no blur, noise or motion, so real jitter is still unmeasured.
 
-### Findings so far
+### Findings: prototype A
 
 1. **jsQR finds the QR code's corners accurately** (0.5–1.4 px) and decodes the URL at every attempt.
 2. **Extrapolating from a small QR code multiplies the error.** The four corners of a 30 mm code define the whole plane, so a sub-pixel corner error becomes a 14–68 px error at the far edge of a 150 mm photo (25–50×). Content near the QR code sits well; content across the photo drifts visibly, worst at steep angles. Real camera noise will turn that into shake.
@@ -98,8 +105,20 @@ Synthetic camera ([spike-m1/e2e.mts](spike-m1/e2e.mts)): the test sheet rendered
 
 Early conclusion: the QR code alone is good for **identifying** the experience and **finding** the photo, but too small a lever to **hold** content aligned across the whole photo. The likely next step is a hybrid: A to find the photo, then refine against the photo's printed edges (long straight lines, approach B), or capture the photo as a runtime image target (approach C).
 
+**Decision (owner, 2026-12-04):** go with photo-edge snapping next (prototype A2: A + B), chosen from the measured results above. C stays the fallback if edges prove unreliable on real frames.
+
+### Findings: prototype A2 (edge snapping)
+
+1. **Snapping removes the lever problem.** The photo's four edges span the whole photo, so the fit is pinned where the content is: photo-corner error drops from 14–68 px to 0.6–1.6 px in every synthetic case, including blur and a 50° tilt.
+2. **Edges alone can hold the lock.** With QR detection switched off after locking, the four edges kept tracking at 0.6 px. So the QR code only has to be read once to identify the experience and find the photo; after that it may be small, at a steep angle, or covered.
+3. **The QR code becomes a periodic check.** While the edges hold, the prototype reads the QR code only every 10th frame, which takes the slowest step (40–100 ms) off most frames. Edge snapping itself costs 6–7 ms per frame warm.
+4. **Weak edges need robust line finding.** The test photo's dark bottom against the dark frame defeated a nearest-peak search (it latched onto the frame's outer edge). What works: keep every brightness step along each sample line, find straight lines many samples agree on (RANSAC), and take the one nearest the prediction. With the QR code visible, three good edges are enough.
+5. **Built-in assumptions to test on real frames:** the photo's edge is a visible step against its surroundings (not a white print border on a white mat), the QR code sits inside the photo's bottom-right corner (the snapper skips that area), and the frame border is wider than the search range (about 20 detection px).
+6. **Not yet measured:** real camera noise, motion blur, glass glare, hands covering an edge, and update rate on real hardware (headless Chrome with software WebGL ran at 5–16 updates per second, which says little).
+
 ## Risks and open questions
 
-- Per-frame QR detection may be too slow on mid-range phones. Mitigation: detect at a lower resolution, and track between detections.
+- Per-frame QR detection may be too slow on mid-range phones. Mitigation in A2: read the QR code only every 10th frame while the edges hold the lock.
+- Photos whose edges barely differ from their surroundings (white border on a white mat, dark photo in a dark frame on all sides). Mitigation to test: print guidance (AR-8) such as a thin dark keyline around the photo, or fall back to approach C.
 - Glass glare on framed prints may defeat both the QR code and border detection.
 - Social-app in-app browsers may block the camera, so the fallback must offer "open in browser".
