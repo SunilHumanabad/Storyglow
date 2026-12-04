@@ -59,5 +59,5 @@ One file per significant decision in [adr/](adr/), numbered in order. Copy [adr/
 | [0001](adr/0001-vendor-claude-tooling-into-the-project.md) | Vendor Claude Code skills and tools into the project | Accepted |
 | [0002](adr/0002-use-nextjs.md) | Use Next.js as the application framework | Accepted |
 | [0003](adr/0003-host-on-vercel-hobby.md) | Host on Vercel's free Hobby plan | Accepted |
-| 0004 | Frame tracking approach | Pending (M1) |
+| [0004](adr/0004-track-photo-by-qr-and-printed-edges.md) | Track the photo by its QR code and its printed edges | Accepted |
 | 0005 | AR libraries | Pending (M1) |

@@ -74,7 +74,8 @@ If no approach meets these on iOS, stop and revisit the product promise: for exa
 - [ ] Phones: iOS Safari and Android Chrome over HTTPS, including the YouTube video
 - [ ] Run the test matrix and record the results in this file
 - [ ] If A2 falls short on real frames: prototype C
-- [ ] Write ADR 0004 (tracking approach) and ADR 0005 (AR libraries); update `.claude/techstacks/README.md`
+- [x] Write ADR 0004 (tracking approach): [QR code + printed edges](../../architecture/adr/0004-track-photo-by-qr-and-printed-edges.md)
+- [ ] Write ADR 0005 (AR libraries, QR decoder, video anchoring); update `.claude/techstacks/README.md`
 - [ ] Update PRD.md: QR print rules (AR-8), the coordinate system (TX-3), the answer to open question 1, supported devices
 
 ## Verification
@@ -96,6 +97,7 @@ The results table below, filled in for every device and condition, plus a short 
 | A2, detect 1280 px | same | 50° / 25° tilt | Locked | Photo corners **0.6 px** (A: 41 px) |
 | A2, detect 1280 px, QR detection off after 3 s | same | 50° / 25° tilt | Locked by edges alone | Photo corners **0.6 px** after 5 s with no QR code |
 | A2, default settings | Owner's laptop webcam, desktop browser | Owner's own setup | Working (owner's report) | No numbers recorded |
+| A2, default settings | Owner's phone (model, browser and route not reported) | Owner's own setup | Working (owner's report) | No numbers recorded; YouTube video not yet tried |
 
 Synthetic camera ([spike-m1/e2e.mts](spike-m1/e2e.mts)): the test sheet rendered through a known pinhole camera (60° field of view) and fed to Chrome as a fake webcam, so every error is measured against ground truth. It has no blur, noise or motion, so real jitter is still unmeasured.
 

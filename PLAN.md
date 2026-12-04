@@ -11,7 +11,7 @@ The roadmap and where things stand. Each work item's detailed plan lives in `.cl
 | Project setup: `.claude/` structure, skills, tools, doc templates | [ADR 0001](.claude/architecture/adr/0001-vendor-claude-tooling-into-the-project.md) | Done |
 | PRD v0.4: owner's decisions recorded, QR domain set | [PRD.md](PRD.md) | Done |
 | Next.js app scaffolded at the repo root | [ADR 0002](.claude/architecture/adr/0002-use-nextjs.md) | Done |
-| M1 AR feasibility spike | [plan](.claude/plan/plans/2026-12-04-m1-ar-feasibility-spike.md) | In progress on branch `spike/m1-qr-anchor`: prototypes A and A2 (edge snapping) built and measured; A2 works on the owner's webcam; phone testing next |
+| M1 AR feasibility spike | [plan](.claude/plan/plans/2026-12-04-m1-ar-feasibility-spike.md) | In progress on branch `spike/m1-qr-anchor`: prototypes A and A2 (edge snapping) built and measured; A2 works on the owner's webcam and phone; ADR 0004 accepted |
 
 ## Milestones
 
@@ -61,6 +61,7 @@ Significant decisions are ADRs in `.claude/architecture/adr/`. Smaller ones go h
 | 2026-12-04 | No creator photo upload, ever. Tracking must work from the QR code and the physical frame |
 | 2026-12-04 | Build with Next.js 16, App Router ([ADR 0002](.claude/architecture/adr/0002-use-nextjs.md)) |
 | 2026-12-04 | Host on Vercel's free Hobby plan ([ADR 0003](.claude/architecture/adr/0003-host-on-vercel-hobby.md)) |
+| 2026-12-04 | Track the photo by its QR code and its printed edges ([ADR 0004](.claude/architecture/adr/0004-track-photo-by-qr-and-printed-edges.md)) |
 | 2026-12-04 | Storyglow is free; creators log in with email and password; viewers never log in; editor works on desktop and phone |
 | 2026-12-04 | QR codes use `storyglow-zeta.vercel.app` |
 | 2026-12-04 | One release (1.0) once everything in the PRD is built; no staged MVP |
