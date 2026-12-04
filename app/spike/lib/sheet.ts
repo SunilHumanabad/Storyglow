@@ -27,5 +27,5 @@ export const QR_CORNERS = [
   { x: QR_ORIGIN.x, y: QR_ORIGIN.y + QR.size },
 ];
 
-/** A realistic-length experience URL, so the code has a realistic density. The domain is a placeholder. */
-export const QR_PAYLOAD = "https://storyglow.vercel.app/x/k7Qm2xVb9T";
+/** A realistic experience URL. The test sheet uses it only until the page loads; then its QR code opens the prototype. */
+export const QR_PAYLOAD = "https://storyglow-zeta.vercel.app/x/k7Qm2xVb9T";

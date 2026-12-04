@@ -1,18 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import QRCode from "qrcode";
-import { PHOTO, QR, QR_ORIGIN, QR_PAYLOAD } from "../lib/sheet";
+import { PHOTO, QR, QR_ORIGIN } from "../lib/sheet";
+import { SheetQr, SheetUrl } from "./sheet-qr";
 
 export const metadata: Metadata = { title: "Spike: test sheet" };
 
 const FRAME_MM = 10; // the dark "frame" border around the photo
 
 export default function TestSheet() {
-  const qr = QRCode.create(QR_PAYLOAD, { errorCorrectionLevel: "M" });
-  const n = qr.modules.size;
-  let path = "";
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.modules.get(r, c)) path += `M${c} ${r}h1v1h-1z`;
-
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 p-6 text-neutral-900 print:p-0">
       <style>{`@page { size: A4 landscape; margin: 10mm } @media print { .no-print { display: none } }`}</style>
@@ -21,10 +16,11 @@ export default function TestSheet() {
         <h1 className="text-lg font-semibold">Spike test sheet</h1>
         <p>
           Print this page at 100% scale (A4 landscape), or show it on another screen. Then open the{" "}
-          <Link className="underline" href="/spike/qr-anchor">QR anchor prototype</Link> and point the camera at it.
+          <Link className="underline" href="/spike/qr-anchor">QR anchor prototype</Link> and point the camera at it. On a
+          phone, scan the code with the camera app to open the prototype.
         </p>
         <p>
-          Photo {PHOTO.w} × {PHOTO.h} mm, QR code {QR.size} mm, version {qr.version}, error correction M.
+          Photo {PHOTO.w} × {PHOTO.h} mm, QR code {QR.size} mm, error correction M. <SheetUrl />
         </p>
       </div>
 
@@ -54,9 +50,7 @@ export default function TestSheet() {
               lineHeight: 0,
             }}
           >
-            <svg viewBox={`0 0 ${n} ${n}`} width={`${QR.size}mm`} height={`${QR.size}mm`} shapeRendering="crispEdges">
-              <path d={path} fill="#000" />
-            </svg>
+            <SheetQr />
           </div>
         </div>
       </div>
