@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-04
 
-Status: planned, not built. The framework (Next.js) and hosting (Vercel Hobby) are decided; frame tracking and the AR libraries wait for the M1 spike. Requirement IDs refer to [PRD.md](../../PRD.md).
+Status: the Next.js app is scaffolded at the repo root; nothing below is built yet. The framework (Next.js) and hosting (Vercel Hobby) are decided; frame tracking and the AR libraries wait for the M1 spike. Requirement IDs refer to [PRD.md](../../PRD.md).
 
 ## System context
 
@@ -36,7 +36,7 @@ Diagrams for both go in [diagrams/](diagrams/) once M1 settles the tracking desi
 
 ## Deployment
 
-Vercel Hobby, free ([ADR 0003](adr/0003-host-on-vercel-hobby.md)), deployed from the GitHub repository. Every push gets an HTTPS preview URL; `main` deploys to production. Server code runs as serverless functions. The QR domain (a `vercel.app` address or a custom domain) is still open; it must never change once frames are printed.
+Vercel Hobby, free ([ADR 0003](adr/0003-host-on-vercel-hobby.md)), deployed from the GitHub repository. Every push gets an HTTPS preview URL; `main` deploys to production. Server code runs as serverless functions. QR codes use a free `<name>.vercel.app` address; the owner will supply the final name. It must never change once frames are printed.
 
 ## Cross-cutting concerns
 

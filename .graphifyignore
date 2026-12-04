@@ -5,3 +5,5 @@ graphify-out/
 .archify/
 .impeccable/
 node_modules/
+.next/
+public/

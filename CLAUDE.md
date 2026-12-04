@@ -2,7 +2,13 @@
 
 Storyglow turns printed photo frames into interactive AR memories: a creator links a YouTube video, 3D text and interactions to a frame through a QR code, and viewers open it in their phone's browser with the frame as the AR anchor. Creators never upload a photo.
 
-Status: PRD v0.2 (owner's decisions in), Next.js 16 App Router on Vercel Hobby (free), creators log in with email and password, viewers never log in. No application code yet. Next: the M1 AR feasibility spike (see [PLAN.md](PLAN.md)).
+Status: PRD v0.3. One release (1.0) once everything is built. Next.js 16 app scaffolded at the repo root; hosted on Vercel Hobby (free) at a `vercel.app` address. Creators log in with email and password; viewers never log in. Next: the M1 AR feasibility spike (see [PLAN.md](PLAN.md)).
+
+## App code
+
+- Next.js 16.5 App Router, React 19, TypeScript, Tailwind CSS 4, ESLint. Routes live in `app/`, static files in `public/`.
+- `npm run dev`, `npm run build`, `npm run lint`. Run build and lint before calling app work done.
+- Next.js 16 differs from your training data: read the matching guide in `node_modules/next/dist/docs/` before writing Next.js code. Notes and gotchas: `.claude/techstacks/nextjs.md`.
 
 ## Ground rules
 
@@ -23,6 +29,7 @@ Status: PRD v0.2 (owner's decisions in), Next.js 16 App Router on Vercel Hobby (
 | [AGENTS.md](AGENTS.md) | AI agents: coding subagents and agents inside the product |
 | [MCP.md](MCP.md) | MCP servers the project uses and their config |
 | [REPO.md](REPO.md) | GitHub repository (`SunilHumanabad/Storyglow`), push access, setup commands, conventions |
+| [README.md](README.md) | Public overview for the GitHub repository |
 
 ## `.claude/` layout
 

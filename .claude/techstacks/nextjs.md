@@ -1,6 +1,6 @@
 # Next.js
 
-Version: 16.5.0 (current stable on 2026-12-04), with React 19.3.1. To be pinned in `package.json` when the app is scaffolded.
+Version: 16.5.0, with React 19.3.1, pinned in `package.json`. Scaffolded 2026-12-04 with create-next-app (TypeScript, Tailwind CSS 4, ESLint, App Router, no `src/` folder, `@/*` import alias).
 Chosen: 2026-12-04, see [ADR 0002](../architecture/adr/0002-use-nextjs.md)
 
 ## Why this
@@ -20,15 +20,18 @@ The project owner's choice. It gives one codebase for the creator editor, the vi
 ## Commands
 
 ```sh
-# Scaffold (not done yet; choose TypeScript, styling and the src/ layout first)
-npx create-next-app@latest
-
 npm run dev     # dev server
 npm run build   # production build
 npm run start   # serve the production build
+npm run lint    # ESLint
 ```
 
 ## Gotchas
+
+- Next.js 16 differs from older versions. Before writing Next.js code, read the matching guide in `node_modules/next/dist/docs/` (the managed block in `AGENTS.md` says the same).
+- `next dev` maintains two marked blocks in `AGENTS.md`. Leave the `BEGIN:nextjs-*` / `END:nextjs-*` markers intact.
+- Keep the vendored tooling out of the app's tools: `app/globals.css` has `@source not` lines for `.claude/` and other tool folders (without them Tailwind scanned the vendored skills and the CSS grew from 15 KB to 63 KB); `eslint.config.mjs` and `tsconfig.json` exclude the same folders.
+- `next.config.ts` enables `cacheComponents` and `partialPrefetching` (create-next-app 16.5 defaults). Read the docs on both before adding data fetching.
 
 - Camera access needs HTTPS, even in development. To test on a phone, run the dev server over HTTPS (check `next dev --help` for the HTTPS option) and trust its certificate on the phone, or push and open the Vercel preview URL, which is HTTPS already.
 - In the App Router, `ssr: false` is only allowed inside a Client Component.

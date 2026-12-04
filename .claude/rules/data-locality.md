@@ -3,7 +3,7 @@
 Everything this project needs or produces stays inside the project folder.
 
 - Skills go in `.claude/skills/`, subagents in `.claude/agents/`, slash commands in `.claude/commands/`. Never in `~/.claude/`.
-- CLIs go in `.claude/tools/` (`npm install --prefix .claude/tools <pkg>`). Do not use `npm -g`, `pip --user`, `brew` or `cargo install` for this project.
+- The app's own dependencies go in the root `package.json` (`npm install <pkg>`). Agent CLIs go in `.claude/tools/` (`npm install --prefix .claude/tools <pkg>`). Do not use `npm -g`, `pip --user`, `brew` or `cargo install` for this project.
 - Point tool state and caches into the project. `AGENT_DESKTOP_HOME` is `.claude/tools/state/agent-desktop`, and the impeccable engine lives beside its skill.
 - Do not install marketplace plugins: Claude Code caches their files in `~/.claude/plugins`. Vendor the plugin's skills instead, by adding it to `.claude/tools/sync-skills.sh`.
 - Tool output folders inside the project are fine: `graphify-out/`, `.archify/`, `.impeccable/`.

@@ -1,7 +1,7 @@
 # Storyglow: Product Requirements
 
 Last updated: 2026-12-04
-Status: Draft v0.2. Requirements come from the product description in [.claude/references/storyglow-about-app.md](.claude/references/storyglow-about-app.md). The owner's decisions are under [Decisions](#decisions). MVP priorities and derived requirements (marked *derived*) are still proposals awaiting confirmation.
+Status: Draft v0.3. Requirements come from the product description in [.claude/references/storyglow-about-app.md](.claude/references/storyglow-about-app.md). The owner's decisions are under [Decisions](#decisions). Derived requirements (marked *derived*) are Claude's proposals.
 Owner: SunilHumanabad
 
 **Tagline:** Every frame holds a story.
@@ -37,7 +37,7 @@ Use cases: family memories, weddings and anniversaries, gifts, travel, events, b
 - A native mobile app for viewers.
 - Payments. Storyglow is free.
 - Viewer accounts. Anyone with the QR code can view an experience.
-- Anything listed under [Later](#later) in the first release.
+- Anything listed under [After release](#after-release) in release 1.0.
 
 ## Key concepts
 
@@ -49,7 +49,7 @@ Use cases: family memories, weddings and anniversaries, gifts, travel, events, b
 | QR code | Printed on or beside the frame. Opens the experience and identifies which one to load |
 | Element | Something placed in the AR scene: the video, a text message, 3D text, a button, a 3D object, a pop-up |
 | Interaction | A viewer action on an element (such as a tap) and what it triggers (such as a reveal, an effect or a link) |
-| Scene | One arrangement of elements. MVP has one per experience; multiple scenes come later |
+| Scene | One arrangement of elements. The core build has one per experience; several scenes per experience (IN-11) come later in the build |
 
 ## User flows
 
@@ -59,7 +59,7 @@ Use cases: family memories, weddings and anniversaries, gifts, travel, events, b
 
 ## Requirements
 
-Priorities: **Must** = MVP; **Should** = v1.1; **Could** = after v1.1. All are proposed until confirmed.
+Everything below ships in release 1.0. Priority sets the build order: **Must** first (the core), then **Should**, then **Could**.
 
 ### QR code and frame AR
 
@@ -151,7 +151,7 @@ All interactions are optional: a plain video-and-frame experience must remain po
 4. **Browser support varies** for camera access, WebAR, 3D rendering, motion tracking and autoplay. Some in-app browsers (opened from social apps) may block the camera.
 5. **The editor has no photo to show.** Creators place content around a stand-in frame drawn from the size, orientation and QR position they choose (ED-10).
 6. **Vercel Hobby limits.** Vercel's free plan is for personal, non-commercial use and has usage limits. Storyglow being free fits it today. Any future revenue, ads or heavy traffic means moving to a paid plan.
-7. **QR codes are permanent.** Every printed code points at one domain forever. Leaving that domain, including leaving a `vercel.app` address, breaks every frame already printed (see open question 1).
+7. **QR codes are permanent.** Every printed code points at one domain forever. The codes use a `vercel.app` address, so printed frames depend on Vercel and on that project name for good. Leaving either breaks every frame already printed.
 
 ## Success metrics
 
@@ -166,15 +166,11 @@ Not agreed yet. Candidates:
 
 ## Releases
 
-| Release | Includes |
-|---|---|
-| MVP | All **Must** requirements |
-| v1.1 | All **Should** requirements |
-| Later | **Could** requirements and the future enhancements below |
+One release, **1.0**, once every requirement in this document is built and tested. There is no staged MVP.
 
-### Later
+### After release
 
-Possible extensions from the product description, not assumptions about the first release: multiple AR scenes per frame; image galleries and video playlists; voice-recorded messages and narration; 3D models, stickers and themed decorations; templates for weddings, birthdays, anniversaries and business promotions; view analytics with privacy safeguards; password-protected or private experiences; multi-language content.
+Possible extensions from the product description, not part of release 1.0: multiple AR scenes per frame; image galleries and video playlists; voice-recorded messages and narration; 3D models, stickers and themed decorations; templates for weddings, birthdays, anniversaries and business promotions; view analytics with privacy safeguards; password-protected or private experiences; multi-language content.
 
 ## Decisions
 
@@ -183,21 +179,19 @@ Answered by the owner on 2026-12-04. Rows marked *default* took Claude's recomme
 | Question | Decision | Requirements |
 |---|---|---|
 | Frame setup | The creator picks frame size, orientation and QR position as a quick choice (*default*) | ED-10 |
-| Returning to a draft | Creator accounts with email and password login, in MVP | ED-4, ED-6–ED-8 |
+| Returning to a draft | Creator accounts with email and password login | ED-4, ED-6–ED-8 |
 | Who can view | Anyone with the QR code; no viewer login | VW-5 |
 | Fallback | Explain the problem and play the video normally (*default*) | VW-2 |
-| Videos per experience | One in MVP; several later (*default*) | IN-10 |
+| Videos per experience | One by default; several video moments (IN-10) are built last, in release 1.0 | IN-10 |
 | Editor device | Both desktop and phone browsers | ED-9 |
 | Business model | Free | Non-goals |
 | Hosting | Vercel, Hobby (free) plan | Non-functional requirements |
+| QR domain | A free `<name>.vercel.app` address; the owner will supply the final name | Constraint 7 |
+| Release | One release (1.0) once everything is built | Releases |
 
 ## Open questions
 
-1. **QR domain:** printed codes point at one domain forever. Options:
-   - a free `<name>.vercel.app` address, which ties every printed frame to Vercel;
-   - a custom domain (about the price of a yearly domain registration) pointed at Vercel, which keeps printed frames working on any future host.
-
-   Decide before the first real frame is printed.
+1. **Final `vercel.app` name:** the owner will supply it. Do not print real frames before it is set: changing it later breaks every printed QR code.
 
 ## Change log
 
@@ -205,4 +199,5 @@ Answered by the owner on 2026-12-04. Rows marked *default* took Claude's recomme
 |---|---|
 | 2026-12-04 | File created |
 | 2026-12-04 | v0.1 drafted from the product description: requirements, proposed MVP priorities, risks, open questions |
+| 2026-12-04 | v0.3: one release (1.0) instead of a staged MVP; QR codes on a free `vercel.app` address |
 | 2026-12-04 | v0.2: owner's decisions recorded. Creator accounts moved into MVP (ED-6–ED-8); editor on desktop and phone (ED-9); frame setup (ED-10); no viewer login (VW-5); video fallback (VW-2); free product hosted on Vercel Hobby |
