@@ -8,12 +8,14 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { snapToEdges, type EdgePoint } from "../lib/edges";
+import { captureSignatures, snapToEdges, type EdgePoint, type Signatures } from "../lib/edges";
 import { apply, cssMatrix3d, homography, mul, poseFromHomography, type Mat3, type Pt } from "../lib/homography";
 import { PHOTO, PHOTO_CORNERS, QR, QR_CORNERS, QR_ORIGIN } from "../lib/sheet";
 
 const PX_PER_MM = 4; // CSS size of the flat layer before it is warped onto the photo
-const HOLD_MS = 400; // keep showing content this long after the last good measurement
+const HOLD_MS = 400; // tracking: a good measurement within this long
+const DOCK_MS = 1500; // after this long without one, dock the video at the bottom of the screen (it keeps playing)
+const RELOCK_MS = 8000; // keep trying to re-find the photo around its last position this long
 const VIDEO_H = (PHOTO.w * 9) / 16; // a 16:9 video across the photo's full width, centred vertically
 
 type Settings = {
@@ -180,6 +182,16 @@ export default function QrAnchor() {
       let lastTrace = 0;
       let frameNo = 0;
       let edgeLocked = false; // the last frame snapped to the edges
+      let sigs: Signatures | null = null; // what the photo's edges look like, recorded at a trusted lock
+      let history: { t: number; c: Pt[] }[] = []; // the last two measured photo corners (camera px), for motion prediction
+
+      /** Where the photo should be now, from its last two measured positions (constant velocity). */
+      const predict = (now: number): Mat3 | null => {
+        if (history.length < 2) return lastH;
+        const [a, b] = history;
+        const f = Math.min(2, (now - b.t) / Math.max(1, b.t - a.t));
+        return homography(PHOTO_CORNERS, b.c.map((p, i) => ({ x: p.x + (p.x - a.c[i].x) * f, y: p.y + (p.y - a.c[i].y) * f })));
+      };
 
       const tick = () => {
         raf = requestAnimationFrame(tick);
@@ -222,14 +234,20 @@ export default function QrAnchor() {
               source = "QR";
             }
           }
-          const recent = lastH !== null && now - lastSeen < HOLD_MS;
+          const unseen = now - lastSeen;
           edgePoints = [];
           edgeLocked = false;
-          if (cfg.snap && (H || (cfg.edgeOnly && recent))) {
+          // Without the QR code: predict where the photo is from its motion, or search wider around where it was last.
+          let Hpred: Mat3 | null = null;
+          if (!H && cfg.snap && cfg.edgeOnly && lastH && unseen < RELOCK_MS) {
+            Hpred = mul(scale(k), (unseen < HOLD_MS ? predict(now) : null) ?? lastH);
+          }
+          const H0 = H ?? Hpred;
+          if (cfg.snap && H0) {
             const t1 = performance.now();
             const log = cfg.trace && now - lastTrace > 1000 ? (l: string) => console.log(`[snap] ${l}`) : undefined;
             if (log) lastTrace = now;
-            const snap = snapToEdges(img, H ?? mul(scale(k), lastH!), qrImg, QR_CORNERS, log);
+            const snap = snapToEdges(img, H0, qrImg, QR_CORNERS, { sigs, wide: !H && unseen >= HOLD_MS, trace: log });
             log?.("H" in snap ? "ok" : `fail: ${snap.fail}`);
             const ms = performance.now() - t1;
             snapMs = snapMs ? snapMs * 0.9 + ms * 0.1 : ms;
@@ -237,6 +255,7 @@ export default function QrAnchor() {
             if ("H" in snap) {
               H = snap.H;
               edgeLocked = true;
+              if (qrImg && snap.rmsMm < 0.15) sigs = captureSignatures(img, snap.H); // QR and edges agree: trusted
               source = qrImg ? "QR + edges" : "edges only";
               edges = `${snap.inliers}/${snap.total} points, ${snap.rmsMm.toFixed(2)} mm rms`;
             } else {
@@ -263,12 +282,16 @@ export default function QrAnchor() {
                   }))
                 : raw;
             prevRaw = raw;
+            history = fresh ? [history[history.length - 1], { t: now, c: raw }].filter(Boolean) : [{ t: now, c: raw }];
             updates++;
             lastH = Hcam;
             lastSeen = now;
           }
         }
-        const tracking = smoothed !== null && now - lastSeen < HOLD_MS;
+        const unseen = now - lastSeen;
+        const tracking = smoothed !== null && unseen < HOLD_MS;
+        const holding = smoothed !== null && !tracking && unseen < DOCK_MS; // keep the last position briefly
+        const docked = smoothed !== null && unseen >= DOCK_MS; // the video keeps playing, docked
 
         // 2. Fit every layer to the displayed video, which fills the stage like object-fit: cover.
         const cw = stage.clientWidth;
@@ -291,9 +314,17 @@ export default function QrAnchor() {
         camera.updateProjectionMatrix();
 
         // 3. Warp the flat layer, and pose the 3D layer, from the same homography.
-        plane.style.visibility = tracking ? "visible" : "hidden";
-        anchor.visible = tracking;
-        if (tracking && smoothed) {
+        plane.style.visibility = smoothed ? "visible" : "hidden";
+        plane.dataset.docked = String(docked);
+        anchor.visible = tracking || holding;
+        if (docked) {
+          // Same element, different transform: moving the iframe in the DOM would reload the video.
+          const vw0 = PHOTO.w * PX_PER_MM;
+          const top = ((PHOTO.h - VIDEO_H) / 2) * PX_PER_MM;
+          const vh0 = VIDEO_H * PX_PER_MM;
+          const s = Math.min((cw * 0.92) / vw0, (ch * 0.4) / vh0);
+          plane.style.transform = `matrix3d(${s},0,0,0,0,${s},0,0,0,0,1,0,${(cw - vw0 * s) / 2},${ch - 56 - (top + vh0) * s},0,1)`;
+        } else if (smoothed) {
           const H = homography(PHOTO_CORNERS, smoothed); // plane mm -> camera px
           const toStage: Mat3 = [sc, 0, ox, 0, sc, oy, 0, 0, 1]; // camera px -> stage CSS px
           plane.style.transform = cssMatrix3d(mul(mul(toStage, H), scale(1 / PX_PER_MM)));
@@ -316,7 +347,13 @@ export default function QrAnchor() {
         if (now - windowStart >= 1000) {
           setStats({
             tracking,
-            source: tracking ? source : "lost",
+            source: tracking
+              ? `Tracking: ${source}`
+              : holding
+                ? "Lost the photo, holding"
+                : docked
+                  ? "Video docked, point at the photo"
+                  : "Point the camera at the QR code",
             camera: `${vw}×${vh}`,
             detectSize: `${det.width}×${det.height}`,
             detectMs,
@@ -371,7 +408,7 @@ export default function QrAnchor() {
       {/* Flat layer: PHOTO.w × PHOTO.h mm at PX_PER_MM, warped onto the photo by a matrix3d transform. */}
       <div
         ref={planeRef}
-        className="absolute top-0 left-0 will-change-transform"
+        className="group absolute top-0 left-0 will-change-transform"
         style={{ width: px(PHOTO.w), height: px(PHOTO.h), transformOrigin: "0 0", visibility: "hidden" }}
       >
         {settings.video && ytId && (
@@ -385,9 +422,9 @@ export default function QrAnchor() {
         )}
         {settings.outline && (
           <>
-            <div className="pointer-events-none absolute inset-0 border-4 border-cyan-400 bg-cyan-400/10" />
+            <div className="pointer-events-none absolute inset-0 border-4 border-cyan-400 bg-cyan-400/10 group-data-[docked=true]:hidden" />
             <div
-              className="pointer-events-none absolute border-4 border-fuchsia-500"
+              className="pointer-events-none absolute border-4 border-fuchsia-500 group-data-[docked=true]:hidden"
               style={{ left: px(QR_ORIGIN.x), top: px(QR_ORIGIN.y), width: px(QR.size), height: px(QR.size) }}
             />
           </>
@@ -442,7 +479,7 @@ export default function QrAnchor() {
             ) : (
               <>
                 <p className={stats.tracking ? "text-green-400" : "text-amber-400"}>
-                  {stats.tracking ? `Tracking: ${stats.source}` : "Point the camera at the QR code"}
+                  {stats.source}
                 </p>
                 <p>camera {stats.camera}, detect at {stats.detectSize}</p>
                 <p>

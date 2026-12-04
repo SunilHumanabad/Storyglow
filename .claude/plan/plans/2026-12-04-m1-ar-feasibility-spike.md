@@ -98,6 +98,11 @@ The results table below, filled in for every device and condition, plus a short 
 | A2, detect 1280 px, QR detection off after 3 s | same | 50° / 25° tilt | Locked by edges alone | Photo corners **0.6 px** after 5 s with no QR code |
 | A2, default settings | Owner's laptop webcam, desktop browser | Owner's own setup | Working (owner's report) | No numbers recorded |
 | A2, default settings | Owner's phone (model, browser and route not reported) | Owner's own setup | Working (owner's report) | No numbers recorded; YouTube video not yet tried |
+| A2 | Owner's phone | Scan close, then step back | **Fails (owner's report)** | At a distance the QR code is unreadable and the video stops showing |
+| A2 | Synthetic camera | Start at 75 cm (QR code 45 px wide) | Never locks | The QR code has to be read once, close enough: it was read at 30 cm, not at 75 cm |
+| A2 | Synthetic camera | 30 cm → 75 cm over 2 s, hold 4 s | "Tracking", but wrong | Reproduces the owner's failure: the edges latch onto the frame's outer border; 0 samples within 3 px of the true far pose |
+| A2.1 (fix) | Synthetic camera | same move | Tracked throughout | Within 3 px of the true far pose for the whole hold (59 samples); the QR code unreadable there |
+| A2.1 (fix) | Synthetic camera | Camera swings off the photo for 2 s, then back | Hold → dock → found again | Holds the last position ~0.5 s, docks the video, re-anchors within 3 px when the photo returns |
 
 Synthetic camera ([spike-m1/e2e.mts](spike-m1/e2e.mts)): the test sheet rendered through a known pinhole camera (60° field of view) and fed to Chrome as a fake webcam, so every error is measured against ground truth. It has no blur, noise or motion, so real jitter is still unmeasured.
 
@@ -120,6 +125,14 @@ Early conclusion: the QR code alone is good for **identifying** the experience a
 4. **Weak edges need robust line finding.** The test photo's dark bottom against the dark frame defeated a nearest-peak search (it latched onto the frame's outer edge). What works: keep every brightness step along each sample line, find straight lines many samples agree on (RANSAC), and take the one nearest the prediction. With the QR code visible, three good edges are enough.
 5. **Built-in assumptions to test on real frames:** the photo's edge is a visible step against its surroundings (not a white print border on a white mat), the QR code sits inside the photo's bottom-right corner (the snapper skips that area), and the frame border is wider than the search range (about 20 detection px).
 6. **Not yet measured:** real camera noise, motion blur, glass glare, hands covering an edge, and update rate on real hardware (headless Chrome with software WebGL ran at 5–16 updates per second, which says little).
+
+### Findings: A2.1 (stepping back after the scan)
+
+1. **Why stepping back failed:** while the phone moved, the photo moved further between frames than the edge search expected, and at a distance the frame border is only ~11 px wide, so the search took the frame's outer edge. It then stayed "locked" on the wrong rectangle.
+2. **Fix, part 1: motion prediction.** The next position is predicted from the last two measurements (constant velocity) instead of assuming the photo stood still.
+3. **Fix, part 2: edge signatures.** At a trusted lock (QR code and edges agree), the prototype records what each sample point of the photo's edge looks like: brightness at ±0.5–3 mm across the edge, measured in plane millimetres so distance does not change it, normalised so lighting does not either. Afterwards only edge candidates whose profile matches are accepted. The frame's outer edge (frame inside, wall outside) looks different and is rejected.
+4. **The video never just disappears.** When the photo is lost, the overlay holds its last position for up to 1.5 s, then the video docks at the bottom of the screen and keeps playing (the same iframe gets a different transform; moving it in the DOM would reload it). When the photo is found again, it re-anchors.
+5. **Re-finding a lost photo** works by searching wider around its last position for up to 8 s, or by reading the QR code again when close. **Still missing:** finding the photo from scratch, anywhere in view, at a distance where the QR code is unreadable. That needs the photo's appearance as a target (approach C, captured at the scan).
 
 ## Risks and open questions
 

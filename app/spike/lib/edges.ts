@@ -9,6 +9,8 @@ type Edge = { axis: "x" | "y"; c: number; len: number; name: string }; // the pl
 export type EdgePoint = { p: Pt; ok: boolean };
 export type Snap = { H: Mat3; points: EdgePoint[]; inliers: number; total: number; rmsMm: number };
 export type SnapResult = Snap | { fail: string; points: EdgePoint[] };
+/** What the photo's edge looks like across each sample position: brightness at SIG_MM, normalised. [edge][sample] */
+export type Signatures = (Float32Array | null)[][];
 
 const EDGES: Edge[] = [
   { axis: "y", c: 0, len: PHOTO.w, name: "top" },
@@ -20,6 +22,9 @@ const SAMPLES = 24; // per edge
 const MIN_SUPPORT = 6; // samples that must agree on an edge line
 const FLOOR = 5; // minimum brightness step (half-difference, 0-255) for an edge candidate
 const QR_ZONE = { x0: QR_ORIGIN.x - QR.quiet, y0: QR_ORIGIN.y - QR.quiet }; // QR box + the strip to the photo's edges
+// Offsets across the edge in plane mm (+ = outward, away from the photo). Measured in mm, so distance does not change them.
+const SIG_MM = [-3, -2, -1, -0.5, 0.5, 1, 2, 3];
+const SIG_MATCH = 0.5; // minimum correlation between a candidate and the recorded signature
 
 /** Luminance at a sub-pixel position (bilinear), or NaN outside the image. */
 function lum(img: Image, x: number, y: number): number {
@@ -36,7 +41,7 @@ function lum(img: Image, x: number, y: number): number {
   return (L(x0, y0) * (1 - fx) + L(x0 + 1, y0) * fx) * (1 - fy) + (L(x0, y0 + 1) * (1 - fx) + L(x0 + 1, y0 + 1) * fx) * fy;
 }
 
-type Sample = { edge: Edge; origin: Pt; cands: Pt[] };
+type Sample = { edge: Edge; idx: number; origin: Pt; out: Pt; cands: Pt[] }; // out: image px per plane mm, outward
 
 /** Every brightness step along origin + t·n, |t| ≤ r, as sub-pixel points (strongest three). */
 function candidates(img: Image, origin: Pt, n: Pt, r: number): Pt[] {
@@ -56,19 +61,71 @@ function candidates(img: Image, origin: Pt, n: Pt, r: number): Pt[] {
     .map((pk) => ({ x: origin.x + n.x * pk.t, y: origin.y + n.y * pk.t }));
 }
 
-/** Sample across each edge at the positions H predicts. */
-function sampleEdges(img: Image, H: Mat3, edges: Edge[], r: number): Sample[] {
+/** The plane point of sample i on an edge, and the edge's outward direction there. */
+function edgePoint(edge: Edge, i: number): { P: Pt; out: Pt } {
+  const s = edge.len * (0.06 + (0.88 * i) / (SAMPLES - 1));
+  const sign = edge.c === 0 ? -1 : 1;
+  return edge.axis === "x" ? { P: { x: edge.c, y: s }, out: { x: sign, y: 0 } } : { P: { x: s, y: edge.c }, out: { x: 0, y: sign } };
+}
+
+/** Brightness profile across the edge at image point p (along `out`, image px per mm), zero-mean and unit-length. */
+function signatureAt(img: Image, p: Pt, out: Pt): Float32Array | null {
+  const v = new Float32Array(SIG_MM.length);
+  let mean = 0;
+  for (let k = 0; k < SIG_MM.length; k++) {
+    const l = lum(img, p.x + out.x * SIG_MM[k], p.y + out.y * SIG_MM[k]);
+    if (Number.isNaN(l)) return null;
+    v[k] = l;
+    mean += l;
+  }
+  mean /= v.length;
+  let norm = 0;
+  for (let k = 0; k < v.length; k++) {
+    v[k] -= mean;
+    norm += v[k] * v[k];
+  }
+  norm = Math.sqrt(norm);
+  if (norm < 8) return null; // too flat to recognise
+  for (let k = 0; k < v.length; k++) v[k] /= norm;
+  return v;
+}
+
+const correlate = (a: Float32Array, b: Float32Array) => a.reduce((sum, x, k) => sum + x * b[k], 0);
+
+/** Record what the photo's edges look like, from a trusted fit (QR code and edges agreeing). */
+export function captureSignatures(img: Image, H: Mat3): Signatures {
+  return EDGES.map((edge) =>
+    Array.from({ length: SAMPLES }, (_, i) => {
+      const { P, out } = edgePoint(edge, i);
+      if (P.x >= QR_ZONE.x0 && P.y >= QR_ZONE.y0) return null;
+      const a = apply(H, P);
+      const b = apply(H, { x: P.x + out.x, y: P.y + out.y });
+      return signatureAt(img, a, { x: b.x - a.x, y: b.y - a.y });
+    }),
+  );
+}
+
+/** Sample across each edge at the positions H predicts. With signatures, keep only candidates that look like the photo's edge. */
+function sampleEdges(img: Image, H: Mat3, edges: Edge[], r: number, sigs: Signatures | null): Sample[] {
   const out: Sample[] = [];
   for (const edge of edges) {
+    const ei = EDGES.indexOf(edge);
     for (let i = 0; i < SAMPLES; i++) {
-      const s = edge.len * (0.06 + (0.88 * i) / (SAMPLES - 1));
-      const P = edge.axis === "x" ? { x: edge.c, y: s } : { x: s, y: edge.c };
+      const { P, out: o } = edgePoint(edge, i);
       if (P.x >= QR_ZONE.x0 && P.y >= QR_ZONE.y0) continue; // the QR box's own edges would be found instead
-      const N = edge.axis === "x" ? { x: P.x + 1, y: P.y } : { x: P.x, y: P.y + 1 };
       const a = apply(H, P);
-      const b = apply(H, N);
-      const len = Math.hypot(b.x - a.x, b.y - a.y);
-      out.push({ edge, origin: a, cands: candidates(img, a, { x: (b.x - a.x) / len, y: (b.y - a.y) / len }, r) });
+      const b = apply(H, { x: P.x + o.x, y: P.y + o.y });
+      const perMm = { x: b.x - a.x, y: b.y - a.y };
+      const len = Math.hypot(perMm.x, perMm.y);
+      let cands = candidates(img, a, { x: perMm.x / len, y: perMm.y / len }, r);
+      const sig = sigs?.[ei][i];
+      if (sig) {
+        cands = cands.filter((c) => {
+          const here = signatureAt(img, c, perMm);
+          return here !== null && correlate(sig, here) >= SIG_MATCH;
+        });
+      }
+      out.push({ edge, idx: i, origin: a, out: perMm, cands });
     }
   }
   return out;
@@ -164,8 +221,9 @@ export function snapToEdges(
   H0: Mat3,
   qrImg: Pt[] | null,
   qrPlane: Pt[],
-  trace?: (line: string) => void,
+  opts: { sigs?: Signatures | null; wide?: boolean; trace?: (line: string) => void } = {},
 ): SnapResult {
+  const { sigs = null, wide = false, trace } = opts;
   const qr = qrImg ? qrImg.map((p, i) => ({ img: p, plane: qrPlane[i] })) : [];
   const qc = { x: QR_ORIGIN.x + QR.size / 2, y: QR_ORIGIN.y + QR.size / 2 };
   const gap = (e: Edge) => Math.abs((e.axis === "x" ? qc.x : qc.y) - e.c);
@@ -177,8 +235,10 @@ export function snapToEdges(
         { edges: EDGES, r: 5 },
       ]
     : [
-        { edges: EDGES, r: 12 },
-        { edges: EDGES, r: 5 },
+        // Edges alone: the prediction comes from the last frames' motion. Wider when re-finding a lost photo.
+        { edges: EDGES, r: wide ? 40 : 24 },
+        { edges: EDGES, r: 8 },
+        { edges: EDGES, r: 4 },
       ];
   const needEdges = qrImg ? 3 : 4;
 
@@ -188,7 +248,7 @@ export function snapToEdges(
   let rmsMm = 0;
   let total = 0;
   for (const stage of stages) {
-    const samples = sampleEdges(img, H, stage.edges, stage.r);
+    const samples = sampleEdges(img, H, stage.edges, stage.r, sigs);
     total = samples.length;
     found = stage.edges.flatMap((edge) => edgeLine(samples.filter((s) => s.edge === edge), 1.2).map((p) => ({ p, edge })));
     const edgesSeen = stage.edges.filter((e) => found.some((f) => f.edge === e));
