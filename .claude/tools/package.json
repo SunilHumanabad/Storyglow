@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "@el4cteo/fast-anything": "^1.6.0",
+    "agent-desktop": "^1.4.0"
+  },
+  "allowScripts": {
+    "agent-desktop@1.4.0": true
+  }
+}

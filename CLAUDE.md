@@ -1,0 +1,57 @@
+# Storyglow
+
+Storyglow turns printed photo frames into interactive AR memories: a creator links a YouTube video, 3D text and interactions to a frame through a QR code, and viewers open it in their phone's browser with the frame as the AR anchor. Creators never upload a photo.
+
+Status: PRD v0.1 drafted, framework chosen (Next.js 16, App Router), no application code yet. Next: the M1 AR feasibility spike (see [PLAN.md](PLAN.md)).
+
+## Ground rules
+
+- All project data stays in this folder: skills, CLIs, their state, plans and notes. See `.claude/rules/data-locality.md`.
+- Update the matching project doc in the same change that makes it stale. See `.claude/rules/docs-maintenance.md`.
+- Several skills overlap; pick one with `.claude/rules/skill-routing.md`.
+- Ponytail mode is always on (`.claude/rules/ponytail.md`): the smallest complete change, nothing unrequested.
+
+## Project docs
+
+| File | Holds |
+|---|---|
+| [PRD.md](PRD.md) | Problem, users, goals, scope, requirements, success metrics |
+| [DESIGN.md](DESIGN.md) | Design tokens and visual rules. impeccable, hallmark and ui-ux-pro-max read it |
+| [API.md](API.md) | Endpoints, auth, request and response contracts, errors |
+| [DATABASE.md](DATABASE.md) | Schema, relations, indexes, migrations, retention |
+| [PLAN.md](PLAN.md) | Roadmap, milestones, status. Detailed plans live in `.claude/plan/plans/` |
+| [AGENTS.md](AGENTS.md) | AI agents: coding subagents and agents inside the product |
+| [MCP.md](MCP.md) | MCP servers the project uses and their config |
+| [REPO.md](REPO.md) | GitHub repository (`SunilHumanabad/Storyglow`), push access, setup commands, conventions |
+
+## `.claude/` layout
+
+| Folder | Holds |
+|---|---|
+| `skills/` | 61 vendored skills, listed in `references/skills-catalog.md` |
+| `agents/` | Subagents (impeccable reviewers and producers) |
+| `commands/` | Slash commands: `/fast`, and the diagram-design commands |
+| `rules/` | Rules loaded into every session |
+| `references/` | Skill catalog, lock file, reference material |
+| `architecture/` | System overview, diagrams, decision records (ADRs) |
+| `techstacks/` | The chosen stack: versions, conventions, why each was picked |
+| `plan/` | Feature plans (`plans/`) and captured learnings (`solutions/`) |
+| `tools/` | Local CLIs, PentAGI compose files, the sync script |
+
+## Local tools
+
+- `agent-desktop` and `fast-anything` live in `.claude/tools/node_modules/.bin/`. A SessionStart hook puts that folder on PATH and sets `AGENT_DESKTOP_HOME=.claude/tools/state/agent-desktop`. If a command is not found, call it by full path with that variable set.
+- The impeccable engine sits beside its skill in `.claude/skills/impeccable/scripts/bin/`.
+- graphify uses the graphify CLI installed on this machine; its output goes to `graphify-out/`.
+- To update every skill and CLI, run `.claude/tools/sync-skills.sh`, then restart Claude Code.
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+Rules:
+- When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.

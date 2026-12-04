@@ -1,0 +1,15 @@
+# Secrets
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+.compound-engineering/config.local.yaml
+
+# Local tool installs and state (rebuilt by .claude/tools/sync-skills.sh)
+.claude/tools/node_modules/
+.claude/tools/state/
+.claude/skills/impeccable/scripts/bin/
+
+# Tool caches
+graphify-out/cache/
+.impeccable/hook.cache.json

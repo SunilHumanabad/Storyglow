@@ -1,0 +1,183 @@
+# Storyglow: Product Requirements
+
+Last updated: 2026-12-04
+Status: Draft v0.1. Requirements come from the product description in [.claude/references/storyglow-about-app.md](.claude/references/storyglow-about-app.md). MVP priorities, derived requirements (marked *derived*) and open questions are proposals awaiting the owner's confirmation.
+Owner: TBD
+
+**Tagline:** Every frame holds a story.
+
+## Summary
+
+Storyglow turns printed photo frames into interactive AR memories. A creator adds a YouTube video, personal messages, freely positioned 3D text and optional interactive elements, then generates a QR code for the frame. When someone scans the code and points their phone camera at the frame, the experience opens in the mobile browser, identifies itself from the QR code, and uses the frame as the visual reference for the video and other content.
+
+## Problem
+
+A photograph preserves a moment, but not the story behind it: the voices, the movement, the message someone wanted to pass on. Storyglow makes the printed frame the doorway to that story, without asking creators to deal with AR tooling or viewers to install an app.
+
+## Users
+
+| User | Who they are | What they need |
+|---|---|---|
+| Creator | Someone making a frame for family, a partner, guests, customers or visitors | Attach a video and personal content to a frame in a few clear steps, with no photo upload or technical setup |
+| Viewer | Anyone holding or looking at the frame | Scan, allow the camera, and see the story come alive, with no app install |
+
+Use cases: family memories, weddings and anniversaries, gifts, travel, events, business and retail displays or packaging, education and exhibitions.
+
+## Goals
+
+- Creating a frame experience takes a few clear steps: paste a video link, optionally add text and interactions, generate the QR code.
+- Opening it takes a QR scan in the phone's browser, with no app to install.
+- Video and content stay visually aligned with the physical frame, where the device and conditions allow.
+- The technology supports the memory and never distracts from it.
+
+## Non-goals
+
+- A separate photograph upload or image-target selection step for creators. This is a fixed product constraint, not a temporary gap.
+- Downloading or re-hosting YouTube videos.
+- A native mobile app for viewers.
+- Anything listed under [Later](#later) in the first release.
+
+## Key concepts
+
+| Concept | Meaning |
+|---|---|
+| Experience | One creator's composition for one frame: a video, elements and interactions. Draft or published |
+| Frame | The physical printed photo frame. It acts as the visual reference for the AR content |
+| QR code | Printed on or beside the frame. Opens the experience and identifies which one to load |
+| Element | Something placed in the AR scene: the video, a text message, 3D text, a button, a 3D object, a pop-up |
+| Interaction | A viewer action on an element (such as a tap) and what it triggers (such as a reveal, an effect or a link) |
+| Scene | One arrangement of elements. MVP has one per experience; multiple scenes come later |
+
+## User flows
+
+**Creator:** paste a YouTube link → add optional text, 3D text and interactions → arrange elements around the frame → preview and adjust placement, size, orientation, animation and interactions → generate the QR code → download it and print it on, or place it beside, the frame.
+
+**Viewer:** scan the QR code → the experience opens in the mobile browser → allow camera access → point the camera at the frame → Storyglow loads the experience named by the QR code and anchors the content to the frame → tap elements to play, reveal or explore.
+
+## Requirements
+
+Priorities: **Must** = MVP; **Should** = v1.1; **Could** = after v1.1. All are proposed until confirmed.
+
+### QR code and frame AR
+
+| ID | Requirement | Priority |
+|---|---|---|
+| AR-1 | The creator pastes a YouTube link; Storyglow checks that it is a supported, embeddable video before accepting it | Must |
+| AR-2 | Each experience gets a unique QR code that the creator can download in a print-ready format | Must |
+| AR-3 | Scanning the QR code opens the experience in the phone's browser, with no app install | Must |
+| AR-4 | The scanned QR code identifies which experience, video and content to load | Must |
+| AR-5 | The experience detects the physical frame (or the QR code on it) and uses it as the visual reference for placing content | Must |
+| AR-6 | The video appears anchored to the frame and stays aligned as the camera or frame moves, where tracking permits | Must |
+| AR-7 | The creator flow has no photograph upload and no image-target selection | Must |
+| AR-8 | *Derived:* the QR download includes print guidance (size, placement on or beside the frame, quiet margin) so tracking behaves consistently | Must |
+
+### Text and 3D content
+
+| ID | Requirement | Priority |
+|---|---|---|
+| TX-1 | Personal text: greetings, captions, names, dates, quotes, short notes | Must |
+| TX-2 | 3D text with depth, not only flat labels | Must |
+| TX-3 | Free placement of text anywhere in the available AR scene, using a clear coordinate system with safe boundaries and alignment guides | Must |
+| TX-4 | Basic text styling: font, size, colour, depth, alignment, rotation | Must |
+| TX-5 | Advanced text styling: material and visual effects | Should |
+| TX-6 | Multiple text elements, each controlled independently | Must |
+| TX-7 | Text animations: fade-in, floating, gentle rotation, typing, reveal | Should |
+
+### Interactions
+
+All interactions are optional: a plain video-and-frame experience must remain possible.
+
+| ID | Requirement | Priority |
+|---|---|---|
+| IN-1 | The creator chooses which interactions are enabled, edits their labels and sets what each one does | Must |
+| IN-2 | Play, pause and replay the video | Must |
+| IN-3 | Tap to reveal a hidden message, dedication or greeting | Must |
+| IN-4 | Animated effects on tap: confetti, sparkles, floating hearts | Should |
+| IN-5 | Clickable 3D objects (heart, gift, ring) that trigger an action | Should |
+| IN-6 | Photo information pop-up: date, location, names, caption, story | Should |
+| IN-7 | Custom call-to-action buttons with creator-defined labels | Should |
+| IN-8 | External link buttons to a website or social page | Should |
+| IN-9 | Tap to play audio: a voice note, music or greeting | Could |
+| IN-10 | Several video moments on one frame, switched by buttons or thumbnails | Could |
+| IN-11 | Next and previous controls between scenes | Could |
+
+### Creation and management
+
+| ID | Requirement | Priority |
+|---|---|---|
+| ED-1 | A scene editor that arranges the video, text and interactive elements in one AR composition | Must |
+| ED-2 | Element controls: move, resize, rotate, layer, hide, show, delete | Must |
+| ED-3 | Live preview of the experience before publishing, with placement, size, orientation, animation and interaction settings adjustable | Must |
+| ED-4 | Save an experience as a draft and return later to edit it | Must |
+| ED-5 | Publish an experience. *Derived:* the QR code stays valid when a published experience is edited, so a printed code never needs reprinting | Must |
+
+### Viewer experience
+
+| ID | Requirement | Priority |
+|---|---|---|
+| VW-1 | Explain why the camera is needed before the browser's permission prompt | Must |
+| VW-2 | Show a clear fallback when the device or browser cannot run the full experience | Must |
+| VW-3 | Text and buttons stay readable on phones and do not block important parts of the video or photo | Must |
+| VW-4 | Video and audio start from a user gesture wherever the browser requires one | Must |
+
+## Non-functional requirements
+
+| Area | Requirement |
+|---|---|
+| Platforms | Current iOS Safari and Android Chrome. Exact versions and the device test matrix come out of the M1 spike |
+| Tracking | Tested across phones, frame sizes, print quality and lighting before launch |
+| Performance | Time from scan to anchored video: target set after the M1 spike |
+| Accessibility | Controls easy to understand and usable on common phones. Proposed target: WCAG 2.2 AA for the editor and viewer UI |
+| Privacy | Proposed: the camera feed is processed on the device and never uploaded |
+| Security | Proposed: experience links are unguessable, since experiences hold personal memories |
+| Content rights | YouTube plays only through permitted embedding, under YouTube's terms. No download or re-hosting |
+| Transport | HTTPS everywhere (browsers allow camera access only on secure pages) |
+
+## Constraints and risks
+
+1. **A QR code identifies the experience but does not by itself track the whole frame.** How the frame is detected and tracked without a photo upload is the biggest open technical question. It is the subject of the M1 spike.
+2. **YouTube in AR.** The YouTube player is an embedded page from another site, so its video pixels likely cannot be drawn into a 3D (WebGL) scene. Anchoring will probably mean moving the player itself with 3D CSS transforms. The spike must prove this works and complies with YouTube's player policies.
+3. **Some videos block embedding,** and browsers restrict autoplay and sound. AR-1 and VW-4 cover this.
+4. **Browser support varies** for camera access, WebAR, 3D rendering, motion tracking and autoplay. Some in-app browsers (opened from social apps) may block the camera.
+5. **The editor has no photo to show.** Without a picture of the frame, creators place content around a stand-in frame. Placement is only predictable if the editor knows the frame's size and where the QR code sits (open question 1).
+
+## Success metrics
+
+Not agreed yet. Candidates:
+
+| Metric | Why it matters |
+|---|---|
+| Share of QR scans that reach an anchored, playing video | The core promise works |
+| Time from scan to anchored video | Viewers do not give up |
+| Time for a first-time creator to publish | "Simple to create" holds |
+| Tracking hold rate during a viewing | "Reliable tracking" holds |
+
+## Releases
+
+| Release | Includes |
+|---|---|
+| MVP | All **Must** requirements |
+| v1.1 | All **Should** requirements |
+| Later | **Could** requirements and the future enhancements below |
+
+### Later
+
+Possible extensions from the product description, not assumptions about the first release: multiple AR scenes per frame; image galleries and video playlists; voice-recorded messages and narration; 3D models, stickers and themed decorations; templates for weddings, birthdays, anniversaries and business promotions; creator accounts; view analytics with privacy safeguards; password-protected or private experiences; multi-language content.
+
+## Open questions
+
+1. **Frame setup:** may the creator pick the frame size and orientation, and where the QR code sits (on the print, on the mat, beside the frame)? This is a quick choice, not a photo upload, and it makes placement predictable.
+2. **Editing without accounts:** creator accounts are listed as a later enhancement, but ED-4 needs creators to come back to a draft. Should MVP use a private edit link, an email magic link, or accounts?
+3. **Privacy in MVP:** anyone with the QR code can open a published experience. Is that acceptable for personal memories until private experiences arrive?
+4. **Fallback:** when tracking or the browser fails, show a message only, or also play the video normally (not anchored)?
+5. **Videos per experience:** one video in MVP, with several video moments (IN-10) later?
+6. **Editor device:** desktop browser, phone, or both?
+7. **Business model:** free, paid per frame, or subscription? This affects accounts and the business and retail use cases.
+8. **Domain:** which domain will the QR codes point to? It is printed on every frame, so it must stay stable.
+
+## Change log
+
+| Date | Change |
+|---|---|
+| 2026-12-04 | File created |
+| 2026-12-04 | v0.1 drafted from the product description: requirements, proposed MVP priorities, risks, open questions |

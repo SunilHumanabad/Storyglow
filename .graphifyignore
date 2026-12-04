@@ -1,0 +1,7 @@
+# Graph the application code, not the vendored tooling and generated output.
+.claude/
+.compound-engineering/
+graphify-out/
+.archify/
+.impeccable/
+node_modules/

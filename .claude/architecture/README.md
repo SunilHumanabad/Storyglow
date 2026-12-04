@@ -1,0 +1,59 @@
+# Architecture
+
+Last updated: 2026-12-04
+
+Status: planned, not built. The framework is decided (Next.js); frame tracking and the AR libraries wait for the M1 spike. Requirement IDs refer to [PRD.md](../../PRD.md).
+
+## System context
+
+| Actor or system | Role |
+|---|---|
+| Creator | Builds an experience in a browser, downloads its QR code, prints it on or beside the frame |
+| Viewer | Scans the QR code with a phone and views the experience in the phone's browser |
+| Printed frame and QR code | Physical anchor. The QR code says which experience to load; the frame (or the code) is the visual reference for AR |
+| YouTube | External video source, played only through its embedded player, never downloaded or re-hosted |
+
+## Building blocks
+
+One Next.js app ([ADR 0002](adr/0002-use-nextjs.md)):
+
+| Part | Responsibility | Requirements |
+|---|---|---|
+| Creator editor | YouTube link input, scene editor, 3D text placement, interactions, live preview, drafts, publish, QR download | AR-1, AR-2, AR-8, TX-*, IN-1, ED-* |
+| Viewer route | The URL in the QR code. Explains the camera permission, loads the experience, runs AR, shows the fallback | AR-3–AR-6, VW-* |
+| AR runtime (client only) | Camera feed, frame or QR tracking, 3D text in WebGL, YouTube player anchored with CSS 3D transforms (to confirm in M1) | AR-5, AR-6, TX-2, TX-3 |
+| Server code | Save drafts, publish, serve published experiences, check YouTube links | AR-1, AR-4, ED-4, ED-5 |
+| Storage | Experiences: their elements, interactions, status and QR identifier. Engine TBD; see DATABASE.md | ED-4, ED-5 |
+
+## Key flows
+
+1. **Publish:** creator saves elements → server stores the draft → publish assigns a permanent, unguessable ID → the QR code encodes the viewer URL holding that ID.
+2. **View:** QR scan → viewer route → permission explainer → camera starts → tracking locks onto the QR code or frame → video and elements render anchored → taps trigger interactions.
+
+Diagrams for both go in [diagrams/](diagrams/) once M1 settles the tracking design.
+
+## Deployment
+
+Hosting is TBD. Hard requirements: HTTPS (camera access), and a stable domain, because QR codes are printed for good.
+
+## Cross-cutting concerns
+
+- **Privacy:** camera frames stay on the device (proposed in PRD).
+- **Content rights:** YouTube's embedded player only.
+- **Stable URLs:** the viewer URL format is a permanent public contract.
+- **Auth, logging, error handling, configuration:** TBD.
+
+## Diagrams
+
+Generated diagrams live in [diagrams/](diagrams/). Use `archify` for diagrams traced from code, `diagram-design` for editorial or branded ones.
+
+## Decision records
+
+One file per significant decision in [adr/](adr/), numbered in order. Copy [adr/0000-template.md](adr/0000-template.md). Never edit an accepted ADR's decision; write a new one that supersedes it.
+
+| ADR | Decision | Status |
+|---|---|---|
+| [0001](adr/0001-vendor-claude-tooling-into-the-project.md) | Vendor Claude Code skills and tools into the project | Accepted |
+| [0002](adr/0002-use-nextjs.md) | Use Next.js as the application framework | Accepted |
+| 0003 | Frame tracking approach | Pending (M1) |
+| 0004 | AR libraries | Pending (M1) |
