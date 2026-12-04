@@ -1,0 +1,22 @@
+// Experience codes and addresses. Printed frames carry these addresses for good:
+// never change the alphabet, the code length or the /x/ path.
+
+/** 10 characters of Crockford base32 (digits and capitals without I, L, O or U). */
+const CODE = /^[0-9A-HJKMNP-TV-Z]{10}$/;
+
+export const SITE = "https://storyglow-zeta.vercel.app";
+
+/** The code in its canonical uppercase form, or null if `input` is not a valid code. Letter case is ignored. */
+export function normalizeCode(input: string): string | null {
+  const code = input.toUpperCase();
+  return CODE.test(code) ? code : null;
+}
+
+/** The experience's permanent public address. */
+export const experienceUrl = (code: string) => `${SITE}/x/${code}`;
+
+/**
+ * What the printed QR code carries: the address in capitals. That fits the QR code's alphanumeric mode, which needs
+ * a smaller symbol, so its squares are bigger at the same print size. The site serves /X/ as /x/.
+ */
+export const qrPayload = (code: string) => experienceUrl(code).toUpperCase();
