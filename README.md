@@ -35,4 +35,4 @@ Phones only allow camera access over HTTPS, so test AR on a phone through a Verc
 
 ## Stack
 
-Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4. Hosted on Vercel.
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4. Hosted on Vercel at https://storyglow-zeta.vercel.app.

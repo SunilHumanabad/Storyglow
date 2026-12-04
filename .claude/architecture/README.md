@@ -36,7 +36,7 @@ Diagrams for both go in [diagrams/](diagrams/) once M1 settles the tracking desi
 
 ## Deployment
 
-Vercel Hobby, free ([ADR 0003](adr/0003-host-on-vercel-hobby.md)), deployed from the GitHub repository. Every push gets an HTTPS preview URL; `main` deploys to production. Server code runs as serverless functions. QR codes use a free `<name>.vercel.app` address; the owner will supply the final name. It must never change once frames are printed.
+Vercel Hobby, free ([ADR 0003](adr/0003-host-on-vercel-hobby.md)), deployed from the GitHub repository. Every push gets an HTTPS preview URL; `main` deploys to production. Server code runs as serverless functions. Production: https://storyglow-zeta.vercel.app, which is also the QR domain. It must never change once frames are printed. Preview deployments of other branches may require a Vercel login (Vercel's deployment protection).
 
 ## Cross-cutting concerns
 

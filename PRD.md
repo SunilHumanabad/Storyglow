@@ -1,7 +1,7 @@
 # Storyglow: Product Requirements
 
 Last updated: 2026-12-04
-Status: Draft v0.3. Requirements come from the product description in [.claude/references/storyglow-about-app.md](.claude/references/storyglow-about-app.md). The owner's decisions are under [Decisions](#decisions). Derived requirements (marked *derived*) are Claude's proposals.
+Status: Draft v0.4. Requirements come from the product description in [.claude/references/storyglow-about-app.md](.claude/references/storyglow-about-app.md). The owner's decisions are under [Decisions](#decisions). Derived requirements (marked *derived*) are Claude's proposals.
 Owner: SunilHumanabad
 
 **Tagline:** Every frame holds a story.
@@ -151,7 +151,7 @@ All interactions are optional: a plain video-and-frame experience must remain po
 4. **Browser support varies** for camera access, WebAR, 3D rendering, motion tracking and autoplay. Some in-app browsers (opened from social apps) may block the camera.
 5. **The editor has no photo to show.** Creators place content around a stand-in frame drawn from the size, orientation and QR position they choose (ED-10).
 6. **Vercel Hobby limits.** Vercel's free plan is for personal, non-commercial use and has usage limits. Storyglow being free fits it today. Any future revenue, ads or heavy traffic means moving to a paid plan.
-7. **QR codes are permanent.** Every printed code points at one domain forever. The codes use a `vercel.app` address, so printed frames depend on Vercel and on that project name for good. Leaving either breaks every frame already printed.
+7. **QR codes are permanent.** Every printed code points at one domain forever. The codes use `storyglow-zeta.vercel.app`, so printed frames depend on Vercel and on this project for good. Renaming or deleting the Vercel project, or leaving Vercel, breaks every frame already printed.
 
 ## Success metrics
 
@@ -186,12 +186,12 @@ Answered by the owner on 2026-12-04. Rows marked *default* took Claude's recomme
 | Editor device | Both desktop and phone browsers | ED-9 |
 | Business model | Free | Non-goals |
 | Hosting | Vercel, Hobby (free) plan | Non-functional requirements |
-| QR domain | A free `<name>.vercel.app` address; the owner will supply the final name | Constraint 7 |
+| QR domain | `storyglow-zeta.vercel.app`, Vercel's free address for this project | Constraint 7 |
 | Release | One release (1.0) once everything is built | Releases |
 
 ## Open questions
 
-1. **Final `vercel.app` name:** the owner will supply it. Do not print real frames before it is set: changing it later breaks every printed QR code.
+None.
 
 ## Change log
 
@@ -199,5 +199,6 @@ Answered by the owner on 2026-12-04. Rows marked *default* took Claude's recomme
 |---|---|
 | 2026-12-04 | File created |
 | 2026-12-04 | v0.1 drafted from the product description: requirements, proposed MVP priorities, risks, open questions |
+| 2026-12-04 | v0.4: QR domain set to `storyglow-zeta.vercel.app` |
 | 2026-12-04 | v0.3: one release (1.0) instead of a staged MVP; QR codes on a free `vercel.app` address |
 | 2026-12-04 | v0.2: owner's decisions recorded. Creator accounts moved into MVP (ED-6–ED-8); editor on desktop and phone (ED-9); frame setup (ED-10); no viewer login (VW-5); video fallback (VW-2); free product hosted on Vercel Hobby |
