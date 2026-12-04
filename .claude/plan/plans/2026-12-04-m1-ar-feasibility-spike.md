@@ -61,7 +61,8 @@ If no approach meets these on iOS, stop and revisit the product promise: for exa
 ## Steps
 
 - [x] Initialize git (needed for compound-engineering) and connect the GitHub repository (see REPO.md)
-- [ ] Import the GitHub repository into Vercel (Hobby), so each push gives an HTTPS preview URL that phones will open the camera on
+- [x] Import the GitHub repository into Vercel (Hobby): production https://storyglow-zeta.vercel.app; the spike branch gets a preview deployment on each push
+- [x] Wi-Fi HTTPS for phones: `next start` behind `.claude/tools/https-proxy.mjs` with a self-signed certificate; the test sheet's QR code opens the prototype on the same server
 - [x] Scaffold the Next.js app at the repo root (spike pages go under `app/spike/`)
 - [x] Prototype A: QR corner detection and pose, a flat outline anchored over the photo (`/spike/qr-anchor`, test sheet at `/spike/marker`)
 - [x] Prototype video anchoring: YouTube iframe moved by CSS 3D transforms using A's pose (built; needs a real video and a human to check)

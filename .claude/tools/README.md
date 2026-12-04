@@ -9,6 +9,7 @@ Local CLIs and helper scripts. Nothing here is installed globally.
 | `package.json`, `node_modules/` | agent-desktop and fast-anything, installed with `npm install --prefix .claude/tools` |
 | `state/agent-desktop/` | agent-desktop's state folder (must stay mode 700) |
 | `pentagi/` | PentAGI Docker compose stack; see its README |
+| `https-proxy.mjs` | HTTPS front for a local server, so phones on the same Wi-Fi can use the camera. Certificate in `.certs/` (gitignored); usage in the file's header |
 
 ## Manual use outside Claude Code
 
