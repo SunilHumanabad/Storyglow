@@ -34,3 +34,12 @@ Option 2. The viewer:
 - **Performance:** QR detection is the slow step (40–100 ms with jsQR); edge snapping costs about 6–7 ms per frame. Faster QR detection (zxing-wasm, the native BarcodeDetector on Android) and a Web Worker are open choices for ADR 0005.
 - **Verified so far:** synthetic camera (all cases above), the owner's laptop webcam and the owner's phone, both reported working. Still to verify: both iOS Safari and Android Chrome, glass glare, lighting and print-size variation (the M5 device matrix).
 - **Fallback:** if real frames defeat edge detection, option 4 is the next approach to try.
+
+## Amendment, 2026-12-04: tracking after the scan (A2.1)
+
+The owner found that stepping back after the scan lost the video: the QR code became unreadable and the edges latched onto the frame's outer border. The decision stands; these details were added to it and verified (synthetic camera, then the owner's phone: "the video stays on the photo"):
+
+- **Motion prediction:** the edge search starts from where the last two measurements say the photo is now, not where it was.
+- **Edge signatures:** at a trusted lock (QR code and edges agree) the viewer records what each sample point of the photo's edge looks like across the edge, in plane millimetres and normalised for lighting. Afterwards only matching edge candidates count, so the frame's outer edge is rejected.
+- **Losing the photo:** the overlay holds its last position for up to 1.5 s, then the video docks at the bottom of the screen and keeps playing; the viewer searches wider around the last position for up to 8 s and re-anchors when it finds the photo.
+- **Known limit:** the QR code must be read once, from close enough (read at 30 cm, not at 75 cm, for a 30 mm code at 960 px detection). Finding the photo from scratch at a distance, with no QR code, would need approach 4.

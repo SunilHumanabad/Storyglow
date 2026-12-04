@@ -2,14 +2,18 @@
 
 Last updated: 2026-12-04
 
-Status: framework and hosting chosen; the rest is open. The AR libraries wait for the M1 spike. Record each choice here when it is made, with an ADR in `.claude/architecture/adr/` for the significant ones.
+Status: framework, hosting and the AR stack chosen; the rest is open. Record each choice here when it is made, with an ADR in `.claude/architecture/adr/` for the significant ones.
 
 | Layer | Choice | Version | Why | Notes file |
 |---|---|---|---|---|
 | App framework (frontend and server) | Next.js, App Router | 16.5.0 | Owner's choice: one codebase for editor, viewer and server ([ADR 0002](../architecture/adr/0002-use-nextjs.md)) | [nextjs.md](nextjs.md) |
 | UI library | React | 19.3.1 | Comes with Next.js | |
 | Language | TypeScript | 5.9.3 | create-next-app default; owner agreed | |
-| AR: tracking, 3D text, video anchoring | TBD after the M1 spike | | | |
+| AR: QR decoding | jsQR | 1.4.0 | Pure JS; read once, then every 10th frame ([ADR 0005](../architecture/adr/0005-ar-libraries-and-video-anchoring.md)) | |
+| AR: tracking | Own code (homography, edge snapping, signatures) | – | No upload-free AR SDK fits ([ADR 0004](../architecture/adr/0004-track-photo-by-qr-and-printed-edges.md)) | `app/spike/lib/` until M2 |
+| AR: 3D rendering | three.js | 0.187.0 | Extruded 3D text, WebGL ([ADR 0005](../architecture/adr/0005-ar-libraries-and-video-anchoring.md)) | |
+| AR: video | YouTube embed in a CSS `matrix3d` layer | – | Only permitted way to show YouTube; stays on the photo ([ADR 0005](../architecture/adr/0005-ar-libraries-and-video-anchoring.md)) | |
+| QR generation | qrcode | 1.5.4 | AR-2 | |
 | Styling | Tailwind CSS | 4.3.3 | create-next-app default | [nextjs.md](nextjs.md) (scan exclusions) |
 | Linting | ESLint with eslint-config-next | 10.16.0 / 16.5.0 | create-next-app default | |
 | UI component kit | TBD | | | |

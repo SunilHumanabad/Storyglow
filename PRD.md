@@ -1,7 +1,7 @@
 # Storyglow: Product Requirements
 
 Last updated: 2026-12-04
-Status: Draft v0.4. Requirements come from the product description in [.claude/references/storyglow-about-app.md](.claude/references/storyglow-about-app.md). The owner's decisions are under [Decisions](#decisions). Derived requirements (marked *derived*) are Claude's proposals.
+Status: Draft v0.5. Requirements come from the product description in [.claude/references/storyglow-about-app.md](.claude/references/storyglow-about-app.md). The owner's decisions are under [Decisions](#decisions). Derived requirements (marked *derived*) are Claude's proposals.
 Owner: SunilHumanabad
 
 **Tagline:** Every frame holds a story.
@@ -72,7 +72,7 @@ Everything below ships in release 1.0. Priority sets the build order: **Must** f
 | AR-5 | The experience detects the physical frame (or the QR code on it) and uses it as the visual reference for placing content | Must |
 | AR-6 | The video appears anchored to the frame and stays aligned as the camera or frame moves, where tracking permits | Must |
 | AR-7 | The creator flow has no photograph upload and no image-target selection | Must |
-| AR-8 | *Derived:* the QR download includes print guidance (size, placement on or beside the frame, quiet margin) so tracking behaves consistently | Must |
+| AR-8 | *Derived (M1 spike):* the printed layout gives tracking what it needs, and the QR download explains it: the QR code at a known size and position relative to the photo (from ED-10) with a white quiet zone, and a photo edge that stands out from the frame or mat (a thin keyline where it would not) | Must |
 
 ### Text and 3D content
 
@@ -80,7 +80,7 @@ Everything below ships in release 1.0. Priority sets the build order: **Must** f
 |---|---|---|
 | TX-1 | Personal text: greetings, captions, names, dates, quotes, short notes | Must |
 | TX-2 | 3D text with depth, not only flat labels | Must |
-| TX-3 | Free placement of text anywhere in the available AR scene, using a clear coordinate system with safe boundaries and alignment guides | Must |
+| TX-3 | Free placement of text anywhere in the available AR scene, using a clear coordinate system (millimetres on the photo's plane, origin at the photo's top-left corner; content may sit outside the photo, such as 3D text above it) with safe boundaries and alignment guides | Must |
 | TX-4 | Basic text styling: font, size, colour, depth, alignment, rotation | Must |
 | TX-5 | Advanced text styling: material and visual effects | Should |
 | TX-6 | Multiple text elements, each controlled independently | Must |
@@ -128,12 +128,15 @@ All interactions are optional: a plain video-and-frame experience must remain po
 | VW-3 | Text and buttons stay readable on phones and do not block important parts of the video or photo | Must |
 | VW-4 | Video and audio start from a user gesture wherever the browser requires one | Must |
 | VW-5 | Viewing never needs an account or login | Must |
+| VW-6 | Once the QR code has been read, the viewer keeps tracking the photo by its frame and edges, without the QR code: from further away, at an angle, or with the code covered (owner's requirement, from the M1 phone test) | Must |
+| VW-7 | *Derived:* when the photo leaves the view, the video keeps playing: it holds its place briefly, then docks on screen, and re-attaches when the photo is found again | Must |
+| VW-8 | *Derived:* the QR code must be read once from close up; until then the viewer asks the person to move closer | Must |
 
 ## Non-functional requirements
 
 | Area | Requirement |
 |---|---|
-| Platforms | Viewer: current iOS Safari and Android Chrome. Editor: current desktop browsers plus iOS Safari and Android Chrome. Exact versions and the device test matrix come out of the M1 spike |
+| Platforms | Viewer: current iOS Safari and Android Chrome. Editor: current desktop browsers plus iOS Safari and Android Chrome. Verified so far (M1): the owner's laptop webcam and the owner's phone. The full device matrix is part of M5 |
 | Hosting and cost | Vercel Hobby (free) plan. Every service used (database, email, storage) must fit a free tier |
 | Tracking | Tested across phones, frame sizes, print quality and lighting before launch |
 | Performance | Time from scan to anchored video: target set after the M1 spike |
@@ -145,8 +148,8 @@ All interactions are optional: a plain video-and-frame experience must remain po
 
 ## Constraints and risks
 
-1. **A QR code identifies the experience but does not by itself track the whole frame.** How the frame is detected and tracked without a photo upload is the biggest open technical question. It is the subject of the M1 spike.
-2. **YouTube in AR.** The YouTube player is an embedded page from another site, so its video pixels likely cannot be drawn into a 3D (WebGL) scene. Anchoring will probably mean moving the player itself with 3D CSS transforms. The spike must prove this works and complies with YouTube's player policies.
+1. **Tracking without a photo upload** (resolved in M1, [ADR 0004](.claude/architecture/adr/0004-track-photo-by-qr-and-printed-edges.md)): the QR code identifies the experience and locates the photo once; the photo's printed edges then track it. Remaining limits: the QR code must be read from close up, and a photo lost from view far away can only be re-found near where it was.
+2. **YouTube in AR** (resolved in M1, [ADR 0005](.claude/architecture/adr/0005-ar-libraries-and-video-anchoring.md)): the player itself is moved with a CSS 3D transform and stays on the photo on the owner's phone. Still to check: YouTube's player policies (minimum size, elements over the player).
 3. **Some videos block embedding,** and browsers restrict autoplay and sound. AR-1 and VW-4 cover this.
 4. **Browser support varies** for camera access, WebAR, 3D rendering, motion tracking and autoplay. Some in-app browsers (opened from social apps) may block the camera.
 5. **The editor has no photo to show.** Creators place content around a stand-in frame drawn from the size, orientation and QR position they choose (ED-10).
@@ -199,6 +202,7 @@ None.
 |---|---|
 | 2026-12-04 | File created |
 | 2026-12-04 | v0.1 drafted from the product description: requirements, proposed MVP priorities, risks, open questions |
+| 2026-12-04 | v0.5: M1 spike results: VW-6 (track after the scan, owner's requirement), VW-7, VW-8; print rules (AR-8) and the coordinate system (TX-3); risks 1 and 2 resolved |
 | 2026-12-04 | v0.4: QR domain set to `storyglow-zeta.vercel.app` |
 | 2026-12-04 | v0.3: one release (1.0) instead of a staged MVP; QR codes on a free `vercel.app` address |
 | 2026-12-04 | v0.2: owner's decisions recorded. Creator accounts moved into MVP (ED-6–ED-8); editor on desktop and phone (ED-9); frame setup (ED-10); no viewer login (VW-5); video fallback (VW-2); free product hosted on Vercel Hobby |

@@ -1,7 +1,14 @@
 # M1: AR feasibility spike
 
 Date: 2026-12-04
-Status: In progress (branch `spike/m1-qr-anchor`)
+Status: Done (2026-12-04)
+
+## Outcome
+
+- **Tracking:** the QR code identifies the experience and locates the photo once; the photo's printed edges then track it, with motion prediction and edge signatures, also from further away and with the QR code out of sight ([ADR 0004](../../architecture/adr/0004-track-photo-by-qr-and-printed-edges.md) and its amendment).
+- **Video:** the YouTube iframe, warped by CSS `matrix3d`, stays on the photo; when the photo is lost the video docks and keeps playing ([ADR 0005](../../architecture/adr/0005-ar-libraries-and-video-anchoring.md)).
+- **Verified:** synthetic camera (every case below), the owner's laptop webcam, and the owner's phone ("the video stays on the photo").
+- **Carried forward:** the other phone platform, sound after the tap, glass glare, lighting and print sizes go to the M5 device matrix; finding a lost photo from scratch at a distance (approach C) stays a possible later addition; the prototype's bottom-right QR position is generalised in M2.
 PRD requirements: AR-4, AR-5, AR-6, AR-7, AR-8, TX-3, VW-2, VW-4
 
 ## Goal
@@ -71,12 +78,12 @@ If no approach meets these on iOS, stop and revisit the product promise: for exa
 - [x] Prototype A2: A + snapping to the photo's printed edges, with edge-only tracking when the QR code is lost (same page; "snap to photo edges" toggle compares A and A2)
 - [x] Synthetic-camera check of A2 (results below)
 - [x] Owner tries A2 with a webcam and a printed or on-screen sheet: working (2026-12-04)
-- [ ] Phones: iOS Safari and Android Chrome over HTTPS, including the YouTube video
-- [ ] Run the test matrix and record the results in this file
-- [ ] If A2 falls short on real frames: prototype C
+- [x] Owner's phone over HTTPS, including the YouTube video: tracking holds and the video stays on the photo, also after stepping back (A2.1). Phone model and browser not reported
+- [ ] Run the full test matrix: moved to M5
+- [x] A2 fell short when stepping back; fixed in A2.1 rather than switching to C
 - [x] Write ADR 0004 (tracking approach): [QR code + printed edges](../../architecture/adr/0004-track-photo-by-qr-and-printed-edges.md)
-- [ ] Write ADR 0005 (AR libraries, QR decoder, video anchoring); update `.claude/techstacks/README.md`
-- [ ] Update PRD.md: QR print rules (AR-8), the coordinate system (TX-3), the answer to open question 1, supported devices
+- [x] Write ADR 0005: [AR libraries and video anchoring](../../architecture/adr/0005-ar-libraries-and-video-anchoring.md); `.claude/techstacks/README.md` updated
+- [x] Update PRD.md (v0.5): print rules (AR-8), the coordinate system (TX-3), VW-6–VW-8, risks 1 and 2 resolved
 
 ## Verification
 
@@ -99,6 +106,7 @@ The results table below, filled in for every device and condition, plus a short 
 | A2, default settings | Owner's laptop webcam, desktop browser | Owner's own setup | Working (owner's report) | No numbers recorded |
 | A2, default settings | Owner's phone (model, browser and route not reported) | Owner's own setup | Working (owner's report) | No numbers recorded; YouTube video not yet tried |
 | A2 | Owner's phone | Scan close, then step back | **Fails (owner's report)** | At a distance the QR code is unreadable and the video stops showing |
+| A2.1 | Owner's phone | Scan close, step back, YouTube video playing | **Working (owner's report)** | "The video stays on the photo" |
 | A2 | Synthetic camera | Start at 75 cm (QR code 45 px wide) | Never locks | The QR code has to be read once, close enough: it was read at 30 cm, not at 75 cm |
 | A2 | Synthetic camera | 30 cm → 75 cm over 2 s, hold 4 s | "Tracking", but wrong | Reproduces the owner's failure: the edges latch onto the frame's outer border; 0 samples within 3 px of the true far pose |
 | A2.1 (fix) | Synthetic camera | same move | Tracked throughout | Within 3 px of the true far pose for the whole hold (59 samples); the QR code unreadable there |

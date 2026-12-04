@@ -23,7 +23,7 @@ One Next.js app ([ADR 0002](adr/0002-use-nextjs.md)):
 | Creator accounts | Sign-up, login, logout, password reset; every experience belongs to one account | ED-6, ED-7 |
 | Creator editor | My experiences list, frame setup, YouTube link input, scene editor (mouse and touch), 3D text placement, interactions, live preview, drafts, publish, QR download | AR-1, AR-2, AR-8, TX-*, IN-1, ED-* |
 | Viewer route | The URL in the QR code. Explains the camera permission, loads the experience, runs AR, shows the fallback | AR-3–AR-6, VW-* |
-| AR runtime (client only) | Camera feed, frame or QR tracking, 3D text in WebGL, YouTube player anchored with CSS 3D transforms (to confirm in M1) | AR-5, AR-6, TX-2, TX-3 |
+| AR runtime (client only) | Camera feed; QR code read once, then the photo tracked by its printed edges; 3D text in WebGL; the YouTube player anchored with a CSS 3D transform, docked when the photo is lost (ADR 0004, 0005) | AR-5, AR-6, TX-2, TX-3, VW-6, VW-7 |
 | Server code | Save drafts, publish, serve published experiences, check YouTube links | AR-1, AR-4, ED-4, ED-5 |
 | Storage | Creator accounts (email, password hash) and experiences (frame setup, elements, interactions, status, QR identifier). Engine TBD, free tier; see DATABASE.md | ED-4–ED-8, ED-10 |
 
@@ -60,4 +60,4 @@ One file per significant decision in [adr/](adr/), numbered in order. Copy [adr/
 | [0002](adr/0002-use-nextjs.md) | Use Next.js as the application framework | Accepted |
 | [0003](adr/0003-host-on-vercel-hobby.md) | Host on Vercel's free Hobby plan | Accepted |
 | [0004](adr/0004-track-photo-by-qr-and-printed-edges.md) | Track the photo by its QR code and its printed edges | Accepted |
-| 0005 | AR libraries | Pending (M1) |
+| [0005](adr/0005-ar-libraries-and-video-anchoring.md) | AR libraries and video anchoring | Accepted |
