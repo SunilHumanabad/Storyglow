@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-04
 
-Status: framework chosen; the rest is open. The AR libraries wait for the M1 spike. Record each choice here when it is made, with an ADR in `.claude/architecture/adr/` for the significant ones.
+Status: framework and hosting chosen; the rest is open. The AR libraries wait for the M1 spike. Record each choice here when it is made, with an ADR in `.claude/architecture/adr/` for the significant ones.
 
 | Layer | Choice | Version | Why | Notes file |
 |---|---|---|---|---|
@@ -11,11 +11,12 @@ Status: framework chosen; the rest is open. The AR libraries wait for the M1 spi
 | Language | TBD (TypeScript proposed) | | | |
 | AR: tracking, 3D text, video anchoring | TBD after the M1 spike | | | |
 | Styling / UI kit | TBD | | | |
-| Database | TBD | | | |
-| Auth | TBD | | | |
+| Database | TBD: free tier, reachable from Vercel serverless functions | | | |
+| Auth | TBD: creator email and password login, with password reset; free | | PRD ED-6, ED-7 | |
 | Storage / media | TBD | | | |
-| AI / LLM | TBD | | | |
-| Hosting / deploy | TBD | | | |
+| AI / LLM | None: the PRD has no AI features | | | |
+| Hosting / deploy | Vercel, Hobby plan (free) | | Owner's choice ([ADR 0003](../architecture/adr/0003-host-on-vercel-hobby.md)) | |
+| Email (password resets) | TBD: free tier | | PRD ED-7 | |
 | Testing | TBD | | | |
 
 For each technology that needs more than a row, add a file in this folder (copy [_template.md](_template.md)) and link it from the table.

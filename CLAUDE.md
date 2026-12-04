@@ -2,7 +2,7 @@
 
 Storyglow turns printed photo frames into interactive AR memories: a creator links a YouTube video, 3D text and interactions to a frame through a QR code, and viewers open it in their phone's browser with the frame as the AR anchor. Creators never upload a photo.
 
-Status: PRD v0.1 drafted, framework chosen (Next.js 16, App Router), no application code yet. Next: the M1 AR feasibility spike (see [PLAN.md](PLAN.md)).
+Status: PRD v0.2 (owner's decisions in), Next.js 16 App Router on Vercel Hobby (free), creators log in with email and password, viewers never log in. No application code yet. Next: the M1 AR feasibility spike (see [PLAN.md](PLAN.md)).
 
 ## Ground rules
 

@@ -6,7 +6,7 @@ PRD requirements: AR-4, AR-5, AR-6, AR-7, AR-8, TX-3, VW-2, VW-4
 
 ## Goal
 
-Decide how a mobile-browser AR experience finds and tracks a printed photo frame with no photo upload, and confirm that a YouTube video can be shown anchored to that frame, on iOS Safari and Android Chrome. The result is a tracking decision (ADR 0003) and the viewer's AR libraries (ADR 0004). The app framework is already decided: Next.js ([ADR 0002](../../architecture/adr/0002-use-nextjs.md)), so prototypes are client-only pages in a throwaway Next.js app.
+Decide how a mobile-browser AR experience finds and tracks a printed photo frame with no photo upload, and confirm that a YouTube video can be shown anchored to that frame, on iOS Safari and Android Chrome. The result is a tracking decision (ADR 0004) and the viewer's AR libraries (ADR 0005). The app framework is already decided: Next.js ([ADR 0002](../../architecture/adr/0002-use-nextjs.md)), so prototypes are client-only pages in a throwaway Next.js app.
 
 ## Out of scope
 
@@ -61,13 +61,14 @@ If no approach meets these on iOS, stop and revisit the product promise: for exa
 ## Steps
 
 - [x] Initialize git (needed for compound-engineering) and connect the GitHub repository (see REPO.md)
-- [ ] Scaffold a throwaway Next.js app, served over HTTPS so phones allow the camera
+- [ ] Import the GitHub repository into Vercel (Hobby), so each push gives an HTTPS preview URL that phones will open the camera on
+- [ ] Scaffold a throwaway Next.js app for the prototypes
 - [ ] Prototype A: QR corner detection and pose, a flat rectangle anchored over the frame (`/ce-prototype`)
 - [ ] Prototype video anchoring: YouTube iframe moved by CSS 3D transforms using A's pose
 - [ ] Add a 3D text element in a WebGL layer sharing the same pose, to test the coordinate system
 - [ ] Run the test matrix and record the results in this file
 - [ ] If A falls short: prototype C, then B
-- [ ] Write ADR 0003 (tracking approach) and ADR 0004 (AR libraries); update `.claude/techstacks/README.md`
+- [ ] Write ADR 0004 (tracking approach) and ADR 0005 (AR libraries); update `.claude/techstacks/README.md`
 - [ ] Update PRD.md: QR print rules (AR-8), the coordinate system (TX-3), the answer to open question 1, supported devices
 
 ## Verification

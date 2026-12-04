@@ -2,16 +2,17 @@
 
 Last updated: 2026-12-04
 
-Status: planned, not built. The framework is decided (Next.js); frame tracking and the AR libraries wait for the M1 spike. Requirement IDs refer to [PRD.md](../../PRD.md).
+Status: planned, not built. The framework (Next.js) and hosting (Vercel Hobby) are decided; frame tracking and the AR libraries wait for the M1 spike. Requirement IDs refer to [PRD.md](../../PRD.md).
 
 ## System context
 
 | Actor or system | Role |
 |---|---|
-| Creator | Builds an experience in a browser, downloads its QR code, prints it on or beside the frame |
-| Viewer | Scans the QR code with a phone and views the experience in the phone's browser |
+| Creator | Logs in, builds an experience in a desktop or phone browser, downloads its QR code, prints it on or beside the frame |
+| Viewer | Scans the QR code with a phone and views the experience in the phone's browser, with no login |
 | Printed frame and QR code | Physical anchor. The QR code says which experience to load; the frame (or the code) is the visual reference for AR |
 | YouTube | External video source, played only through its embedded player, never downloaded or re-hosted |
+| Email service | Sends password-reset emails. Free tier, TBD |
 
 ## Building blocks
 
@@ -19,29 +20,31 @@ One Next.js app ([ADR 0002](adr/0002-use-nextjs.md)):
 
 | Part | Responsibility | Requirements |
 |---|---|---|
-| Creator editor | YouTube link input, scene editor, 3D text placement, interactions, live preview, drafts, publish, QR download | AR-1, AR-2, AR-8, TX-*, IN-1, ED-* |
+| Creator accounts | Sign-up, login, logout, password reset; every experience belongs to one account | ED-6, ED-7 |
+| Creator editor | My experiences list, frame setup, YouTube link input, scene editor (mouse and touch), 3D text placement, interactions, live preview, drafts, publish, QR download | AR-1, AR-2, AR-8, TX-*, IN-1, ED-* |
 | Viewer route | The URL in the QR code. Explains the camera permission, loads the experience, runs AR, shows the fallback | AR-3–AR-6, VW-* |
 | AR runtime (client only) | Camera feed, frame or QR tracking, 3D text in WebGL, YouTube player anchored with CSS 3D transforms (to confirm in M1) | AR-5, AR-6, TX-2, TX-3 |
 | Server code | Save drafts, publish, serve published experiences, check YouTube links | AR-1, AR-4, ED-4, ED-5 |
-| Storage | Experiences: their elements, interactions, status and QR identifier. Engine TBD; see DATABASE.md | ED-4, ED-5 |
+| Storage | Creator accounts (email, password hash) and experiences (frame setup, elements, interactions, status, QR identifier). Engine TBD, free tier; see DATABASE.md | ED-4–ED-8, ED-10 |
 
 ## Key flows
 
-1. **Publish:** creator saves elements → server stores the draft → publish assigns a permanent, unguessable ID → the QR code encodes the viewer URL holding that ID.
+1. **Publish:** creator logs in and saves elements → server stores the draft → publish assigns a permanent, unguessable ID → the QR code encodes the viewer URL holding that ID.
 2. **View:** QR scan → viewer route → permission explainer → camera starts → tracking locks onto the QR code or frame → video and elements render anchored → taps trigger interactions.
 
 Diagrams for both go in [diagrams/](diagrams/) once M1 settles the tracking design.
 
 ## Deployment
 
-Hosting is TBD. Hard requirements: HTTPS (camera access), and a stable domain, because QR codes are printed for good.
+Vercel Hobby, free ([ADR 0003](adr/0003-host-on-vercel-hobby.md)), deployed from the GitHub repository. Every push gets an HTTPS preview URL; `main` deploys to production. Server code runs as serverless functions. The QR domain (a `vercel.app` address or a custom domain) is still open; it must never change once frames are printed.
 
 ## Cross-cutting concerns
 
 - **Privacy:** camera frames stay on the device (proposed in PRD).
 - **Content rights:** YouTube's embedded player only.
 - **Stable URLs:** the viewer URL format is a permanent public contract.
-- **Auth, logging, error handling, configuration:** TBD.
+- **Auth:** creator email and password login; viewers never log in. Library TBD.
+- **Logging, error handling, configuration:** TBD.
 
 ## Diagrams
 
@@ -55,5 +58,6 @@ One file per significant decision in [adr/](adr/), numbered in order. Copy [adr/
 |---|---|---|
 | [0001](adr/0001-vendor-claude-tooling-into-the-project.md) | Vendor Claude Code skills and tools into the project | Accepted |
 | [0002](adr/0002-use-nextjs.md) | Use Next.js as the application framework | Accepted |
-| 0003 | Frame tracking approach | Pending (M1) |
-| 0004 | AR libraries | Pending (M1) |
+| [0003](adr/0003-host-on-vercel-hobby.md) | Host on Vercel's free Hobby plan | Accepted |
+| 0004 | Frame tracking approach | Pending (M1) |
+| 0005 | AR libraries | Pending (M1) |

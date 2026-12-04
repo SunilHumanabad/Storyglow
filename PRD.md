@@ -1,8 +1,8 @@
 # Storyglow: Product Requirements
 
 Last updated: 2026-12-04
-Status: Draft v0.1. Requirements come from the product description in [.claude/references/storyglow-about-app.md](.claude/references/storyglow-about-app.md). MVP priorities, derived requirements (marked *derived*) and open questions are proposals awaiting the owner's confirmation.
-Owner: TBD
+Status: Draft v0.2. Requirements come from the product description in [.claude/references/storyglow-about-app.md](.claude/references/storyglow-about-app.md). The owner's decisions are under [Decisions](#decisions). MVP priorities and derived requirements (marked *derived*) are still proposals awaiting confirmation.
+Owner: SunilHumanabad
 
 **Tagline:** Every frame holds a story.
 
@@ -35,12 +35,15 @@ Use cases: family memories, weddings and anniversaries, gifts, travel, events, b
 - A separate photograph upload or image-target selection step for creators. This is a fixed product constraint, not a temporary gap.
 - Downloading or re-hosting YouTube videos.
 - A native mobile app for viewers.
+- Payments. Storyglow is free.
+- Viewer accounts. Anyone with the QR code can view an experience.
 - Anything listed under [Later](#later) in the first release.
 
 ## Key concepts
 
 | Concept | Meaning |
 |---|---|
+| Creator account | A creator's login (email and password). Owns the creator's experiences |
 | Experience | One creator's composition for one frame: a video, elements and interactions. Draft or published |
 | Frame | The physical printed photo frame. It acts as the visual reference for the AR content |
 | QR code | Printed on or beside the frame. Opens the experience and identifies which one to load |
@@ -50,7 +53,7 @@ Use cases: family memories, weddings and anniversaries, gifts, travel, events, b
 
 ## User flows
 
-**Creator:** paste a YouTube link → add optional text, 3D text and interactions → arrange elements around the frame → preview and adjust placement, size, orientation, animation and interactions → generate the QR code → download it and print it on, or place it beside, the frame.
+**Creator:** sign up or log in → set the frame's size, orientation and QR position → paste a YouTube link → add optional text, 3D text and interactions → arrange elements around the frame → preview and adjust placement, size, orientation, animation and interactions → generate the QR code → download it and print it on, or place it beside, the frame.
 
 **Viewer:** scan the QR code → the experience opens in the mobile browser → allow camera access → point the camera at the frame → Storyglow loads the experience named by the QR code and anchors the content to the frame → tap elements to play, reveal or explore.
 
@@ -108,28 +111,35 @@ All interactions are optional: a plain video-and-frame experience must remain po
 | ED-1 | A scene editor that arranges the video, text and interactive elements in one AR composition | Must |
 | ED-2 | Element controls: move, resize, rotate, layer, hide, show, delete | Must |
 | ED-3 | Live preview of the experience before publishing, with placement, size, orientation, animation and interaction settings adjustable | Must |
-| ED-4 | Save an experience as a draft and return later to edit it | Must |
+| ED-4 | Save an experience as a draft in the creator's account and return later to edit it | Must |
 | ED-5 | Publish an experience. *Derived:* the QR code stays valid when a published experience is edited, so a printed code never needs reprinting | Must |
+| ED-6 | Creators sign up, log in and log out with an email and password | Must |
+| ED-7 | *Derived:* a creator who forgets their password can reset it by email | Must |
+| ED-8 | *Derived:* a creator sees a list of their experiences, to open, edit, publish or re-download a QR code | Must |
+| ED-9 | The editor works in desktop and phone browsers, with touch support for moving, resizing and rotating elements | Must |
+| ED-10 | The creator sets the frame's size, orientation and QR position (on the print, on the mat or beside the frame) as a quick choice, never a photo upload | Must |
 
 ### Viewer experience
 
 | ID | Requirement | Priority |
 |---|---|---|
 | VW-1 | Explain why the camera is needed before the browser's permission prompt | Must |
-| VW-2 | Show a clear fallback when the device or browser cannot run the full experience | Must |
+| VW-2 | When the device or browser cannot run the full experience, explain why and play the video normally (not anchored to the frame) | Must |
 | VW-3 | Text and buttons stay readable on phones and do not block important parts of the video or photo | Must |
 | VW-4 | Video and audio start from a user gesture wherever the browser requires one | Must |
+| VW-5 | Viewing never needs an account or login | Must |
 
 ## Non-functional requirements
 
 | Area | Requirement |
 |---|---|
-| Platforms | Current iOS Safari and Android Chrome. Exact versions and the device test matrix come out of the M1 spike |
+| Platforms | Viewer: current iOS Safari and Android Chrome. Editor: current desktop browsers plus iOS Safari and Android Chrome. Exact versions and the device test matrix come out of the M1 spike |
+| Hosting and cost | Vercel Hobby (free) plan. Every service used (database, email, storage) must fit a free tier |
 | Tracking | Tested across phones, frame sizes, print quality and lighting before launch |
 | Performance | Time from scan to anchored video: target set after the M1 spike |
 | Accessibility | Controls easy to understand and usable on common phones. Proposed target: WCAG 2.2 AA for the editor and viewer UI |
 | Privacy | Proposed: the camera feed is processed on the device and never uploaded |
-| Security | Proposed: experience links are unguessable, since experiences hold personal memories |
+| Security | Passwords are stored only as salted hashes, and login attempts are rate-limited. Proposed: experience links are unguessable, so experiences cannot be found by guessing |
 | Content rights | YouTube plays only through permitted embedding, under YouTube's terms. No download or re-hosting |
 | Transport | HTTPS everywhere (browsers allow camera access only on secure pages) |
 
@@ -139,7 +149,9 @@ All interactions are optional: a plain video-and-frame experience must remain po
 2. **YouTube in AR.** The YouTube player is an embedded page from another site, so its video pixels likely cannot be drawn into a 3D (WebGL) scene. Anchoring will probably mean moving the player itself with 3D CSS transforms. The spike must prove this works and complies with YouTube's player policies.
 3. **Some videos block embedding,** and browsers restrict autoplay and sound. AR-1 and VW-4 cover this.
 4. **Browser support varies** for camera access, WebAR, 3D rendering, motion tracking and autoplay. Some in-app browsers (opened from social apps) may block the camera.
-5. **The editor has no photo to show.** Without a picture of the frame, creators place content around a stand-in frame. Placement is only predictable if the editor knows the frame's size and where the QR code sits (open question 1).
+5. **The editor has no photo to show.** Creators place content around a stand-in frame drawn from the size, orientation and QR position they choose (ED-10).
+6. **Vercel Hobby limits.** Vercel's free plan is for personal, non-commercial use and has usage limits. Storyglow being free fits it today. Any future revenue, ads or heavy traffic means moving to a paid plan.
+7. **QR codes are permanent.** Every printed code points at one domain forever. Leaving that domain, including leaving a `vercel.app` address, breaks every frame already printed (see open question 1).
 
 ## Success metrics
 
@@ -162,18 +174,30 @@ Not agreed yet. Candidates:
 
 ### Later
 
-Possible extensions from the product description, not assumptions about the first release: multiple AR scenes per frame; image galleries and video playlists; voice-recorded messages and narration; 3D models, stickers and themed decorations; templates for weddings, birthdays, anniversaries and business promotions; creator accounts; view analytics with privacy safeguards; password-protected or private experiences; multi-language content.
+Possible extensions from the product description, not assumptions about the first release: multiple AR scenes per frame; image galleries and video playlists; voice-recorded messages and narration; 3D models, stickers and themed decorations; templates for weddings, birthdays, anniversaries and business promotions; view analytics with privacy safeguards; password-protected or private experiences; multi-language content.
+
+## Decisions
+
+Answered by the owner on 2026-12-04. Rows marked *default* took Claude's recommendation because the owner raised no objection; revisit them freely.
+
+| Question | Decision | Requirements |
+|---|---|---|
+| Frame setup | The creator picks frame size, orientation and QR position as a quick choice (*default*) | ED-10 |
+| Returning to a draft | Creator accounts with email and password login, in MVP | ED-4, ED-6–ED-8 |
+| Who can view | Anyone with the QR code; no viewer login | VW-5 |
+| Fallback | Explain the problem and play the video normally (*default*) | VW-2 |
+| Videos per experience | One in MVP; several later (*default*) | IN-10 |
+| Editor device | Both desktop and phone browsers | ED-9 |
+| Business model | Free | Non-goals |
+| Hosting | Vercel, Hobby (free) plan | Non-functional requirements |
 
 ## Open questions
 
-1. **Frame setup:** may the creator pick the frame size and orientation, and where the QR code sits (on the print, on the mat, beside the frame)? This is a quick choice, not a photo upload, and it makes placement predictable.
-2. **Editing without accounts:** creator accounts are listed as a later enhancement, but ED-4 needs creators to come back to a draft. Should MVP use a private edit link, an email magic link, or accounts?
-3. **Privacy in MVP:** anyone with the QR code can open a published experience. Is that acceptable for personal memories until private experiences arrive?
-4. **Fallback:** when tracking or the browser fails, show a message only, or also play the video normally (not anchored)?
-5. **Videos per experience:** one video in MVP, with several video moments (IN-10) later?
-6. **Editor device:** desktop browser, phone, or both?
-7. **Business model:** free, paid per frame, or subscription? This affects accounts and the business and retail use cases.
-8. **Domain:** which domain will the QR codes point to? It is printed on every frame, so it must stay stable.
+1. **QR domain:** printed codes point at one domain forever. Options:
+   - a free `<name>.vercel.app` address, which ties every printed frame to Vercel;
+   - a custom domain (about the price of a yearly domain registration) pointed at Vercel, which keeps printed frames working on any future host.
+
+   Decide before the first real frame is printed.
 
 ## Change log
 
@@ -181,3 +205,4 @@ Possible extensions from the product description, not assumptions about the firs
 |---|---|
 | 2026-12-04 | File created |
 | 2026-12-04 | v0.1 drafted from the product description: requirements, proposed MVP priorities, risks, open questions |
+| 2026-12-04 | v0.2: owner's decisions recorded. Creator accounts moved into MVP (ED-6–ED-8); editor on desktop and phone (ED-9); frame setup (ED-10); no viewer login (VW-5); video fallback (VW-2); free product hosted on Vercel Hobby |

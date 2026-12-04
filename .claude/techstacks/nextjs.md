@@ -30,7 +30,7 @@ npm run start   # serve the production build
 
 ## Gotchas
 
-- Camera access needs HTTPS, even in development. To test on a phone, run the dev server over HTTPS (check `next dev --help` for the HTTPS option) and trust its certificate on the phone, or use an HTTPS tunnel.
+- Camera access needs HTTPS, even in development. To test on a phone, run the dev server over HTTPS (check `next dev --help` for the HTTPS option) and trust its certificate on the phone, or push and open the Vercel preview URL, which is HTTPS already.
 - In the App Router, `ssr: false` is only allowed inside a Client Component.
 - A QR code is printed for good, so the viewer route's URL shape must never change. Treat it as a public API.
 

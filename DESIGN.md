@@ -26,7 +26,7 @@ Storyglow turns printed photo frames into interactive AR memories. Tagline: "Eve
 
 - **Brand personality:** emotional, modern, memorable, approachable.
 - **Guiding principle:** the technology supports the memory and never distracts from it. In AR, the photograph and video come first; text and controls frame them and do not cover them.
-- **Two surfaces:** the creator editor (desktop or phone, TBD) and the viewer, which is always a phone camera view over a real frame, in any lighting.
+- **Two surfaces:** the creator editor, used on both desktop and phone browsers (touch included), and the viewer, which is always a phone camera view over a real frame, in any lighting.
 - **Creative north star:** TBD.
 
 ## Colors
