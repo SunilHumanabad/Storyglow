@@ -14,6 +14,14 @@ Last updated: 2026-12-04
 | Created | 2026-12-04 |
 | Local folder | Git repository on `main`, tracking `origin/main`. First pushed 2026-12-04 |
 
+## Deployment
+
+| Item | Value |
+|---|---|
+| Host | Vercel, Hobby plan, connected to this repository |
+| Production | https://storyglow-zeta.vercel.app (deploys `main`; also the QR domain, so never rename the Vercel project) |
+| Previews | Every other pushed branch gets its own HTTPS URL, listed in Vercel and on the branch's commits in GitHub |
+
 ## Access
 
 The GitHub CLI on this machine has two accounts. `SunilHumanabad` (active, admin on this repository) is the one that pushes; git gets its credentials through `gh auth git-credential`. The other account, `Unplex-Web`, can read but not push. If a push is refused, check `gh auth status` and run `gh auth switch` to make `SunilHumanabad` active.
