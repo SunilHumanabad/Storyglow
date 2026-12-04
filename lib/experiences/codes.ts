@@ -20,3 +20,11 @@ export const experienceUrl = (code: string) => `${SITE}/x/${code}`;
  * a smaller symbol, so its squares are bigger at the same print size. The site serves /X/ as /x/.
  */
 export const qrPayload = (code: string) => experienceUrl(code).toUpperCase();
+
+const QR_PREFIX = `${SITE}/x/`.toUpperCase();
+
+/** The experience code in a scanned Storyglow address, in either letter case; null for any other text. */
+export function codeFromUrl(text: string): string | null {
+  const upper = text.toUpperCase();
+  return upper.startsWith(QR_PREFIX) ? normalizeCode(upper.slice(QR_PREFIX.length)) : null;
+}
