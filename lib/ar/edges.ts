@@ -57,6 +57,13 @@ function besideQr({ qr, quiet }: FrameGeometry, edge: Edge, P: Pt): boolean {
   return along >= lo && along <= hi && gapToEdge <= QR_NEAR_MM;
 }
 
+/** Distance (mm) from plane point P to the QR box with its quiet zone. */
+function fromQr({ qr, quiet }: FrameGeometry, P: Pt): number {
+  const dx = Math.max(qr.x - quiet - P.x, 0, P.x - (qr.x + qr.size + quiet));
+  const dy = Math.max(qr.y - quiet - P.y, 0, P.y - (qr.y + qr.size + quiet));
+  return Math.hypot(dx, dy);
+}
+
 /** Every brightness step along origin + t·n, |t| ≤ r, as sub-pixel points (strongest three). */
 function candidates(img: Image, origin: Pt, n: Pt, r: number): Pt[] {
   const I: number[] = [];
@@ -119,13 +126,17 @@ export function captureSignatures(img: Image, H: Mat3, frame: FrameGeometry): Si
   );
 }
 
-/** Sample across each edge at the positions H predicts. With signatures, keep only candidates that look like the photo's edge. */
-function sampleEdges(img: Image, H: Mat3, frame: FrameGeometry, edges: Edge[], r: number, sigs: Signatures | null): Sample[] {
+/**
+ * Sample across each edge at the positions H predicts, within `reach` mm of the QR box. With signatures, keep only
+ * candidates that look like the photo's edge.
+ */
+function sampleEdges(img: Image, H: Mat3, frame: FrameGeometry, edges: Edge[], reach: number, r: number, sigs: Signatures | null): Sample[] {
   const out: Sample[] = [];
   for (const edge of edges) {
     for (let i = 0; i < SAMPLES; i++) {
       const { P, out: o } = edgePoint(edge, i);
       if (besideQr(frame, edge, P)) continue; // the QR box's own edges would be found instead
+      if (fromQr(frame, P) > reach) continue;
       const a = apply(H, P);
       const b = apply(H, { x: P.x + o.x, y: P.y + o.y });
       const perMm = { x: b.x - a.x, y: b.y - a.y };
@@ -225,9 +236,11 @@ function residual(Hinv: Mat3, f: Found): number {
 }
 
 /**
- * Refine H (plane mm -> image px) against the photo's edges. With QR corners (qrImg, in jsQR order) the two
- * edges nearest the QR code are fitted first, where the QR-based prediction is most accurate, and three good
- * edges are enough. Without them (QR lost), all four edges refine the previous estimate.
+ * Refine H (plane mm -> image px) against the photo's edges. With QR corners (qrImg, in jsQR order) the fit grows
+ * outwards from the QR code: its corners predict the photo well only nearby (a 1 px corner error puts the far side of
+ * the photo tens of px off), so the edge samples near the code are fitted first and each fit carries the prediction
+ * further out. Three good edges are then enough. Without QR corners (QR lost), all four edges refine the previous
+ * estimate.
  */
 export function snapToEdges(
   img: Image,
@@ -240,20 +253,18 @@ export function snapToEdges(
   const EDGES = edgesOf(frame);
   const qrPlane = qrCorners(frame);
   const qr = qrImg ? qrImg.map((p, i) => ({ img: p, plane: qrPlane[i] })) : [];
-  const qc = { x: frame.qr.x + frame.qr.size / 2, y: frame.qr.y + frame.qr.size / 2 };
-  const gap = (e: Edge) => Math.abs((e.axis === "x" ? qc.x : qc.y) - e.c);
-  const nearest = [...EDGES].sort((a, b) => gap(a) - gap(b)).slice(0, 2);
   const stages = qrImg
     ? [
-        { edges: nearest, r: 24 },
-        { edges: EDGES, r: 20 },
-        { edges: EDGES, r: 5 },
+        { reach: 45, r: 24 },
+        { reach: 90, r: 20 },
+        { reach: Infinity, r: 20 },
+        { reach: Infinity, r: 5 },
       ]
     : [
         // Edges alone: the prediction comes from the last frames' motion. Wider when re-finding a lost photo.
-        { edges: EDGES, r: wide ? 40 : 24 },
-        { edges: EDGES, r: 8 },
-        { edges: EDGES, r: 4 },
+        { reach: Infinity, r: wide ? 40 : 24 },
+        { reach: Infinity, r: 8 },
+        { reach: Infinity, r: 4 },
       ];
   const needEdges = qrImg ? 3 : 4;
 
@@ -263,14 +274,16 @@ export function snapToEdges(
   let rmsMm = 0;
   let total = 0;
   for (const stage of stages) {
-    const samples = sampleEdges(img, H, frame, stage.edges, stage.r, sigs);
+    const samples = sampleEdges(img, H, frame, EDGES, stage.reach, stage.r, sigs);
     total = samples.length;
-    found = stage.edges.flatMap((edge) => edgeLine(samples.filter((s) => s.edge === edge), 1.2).map((p) => ({ p, edge })));
-    const edgesSeen = stage.edges.filter((e) => found.some((f) => f.edge === e));
+    const edges = EDGES.filter((e) => samples.filter((s) => s.edge === e).length >= MIN_SUPPORT); // enough within reach
+    found = edges.flatMap((edge) => edgeLine(samples.filter((s) => s.edge === edge), 1.2).map((p) => ({ p, edge })));
+    const edgesSeen = edges.filter((e) => found.some((f) => f.edge === e));
     points = found.map((f) => ({ p: f.p, ok: true }));
-    trace?.(`r=${stage.r}: ` + stage.edges.map((e) => `${e.name} ${found.filter((f) => f.edge === e).length}`).join(", "));
-    if (edgesSeen.length < Math.min(needEdges, stage.edges.length)) {
-      const missing = stage.edges.filter((e) => !edgesSeen.includes(e)).map((e) => e.name);
+    trace?.(`r=${stage.r}: ` + edges.map((e) => `${e.name} ${found.filter((f) => f.edge === e).length}`).join(", "));
+    // Part-way out from the QR code an unseen edge is no failure: the next stage looks again, from a better guess.
+    if (stage.reach === Infinity && edgesSeen.length < Math.min(needEdges, edges.length)) {
+      const missing = edges.filter((e) => !edgesSeen.includes(e)).map((e) => e.name);
       return { fail: `no line on ${missing.join(", ")} (r=${stage.r})`, points };
     }
     H = fit(img, qr, found);

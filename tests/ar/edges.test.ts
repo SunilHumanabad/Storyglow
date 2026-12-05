@@ -108,6 +108,23 @@ describe("snapToEdges", () => {
     expect(rightEdgeBesideQr.length).toBeGreaterThan(0);
   });
 
+  it.each([
+    ["inside the photo", cornerFrame],
+    ["beside the frame", { photo: { w: 150, h: 100 }, qr: { x: 173, y: 35, size: 30 }, quiet: 5 }],
+  ] as const)("finds the photo from the QR code alone, with jsQR's corner error, when the QR code is %s", (_, frame) => {
+    const Ht = truthFor(frame);
+    const img = render(Ht, W, H, frame);
+    const jitter = [
+      { x: 1, y: -0.5 },
+      { x: -0.8, y: 0.6 },
+      { x: 0.7, y: 1 },
+      { x: -1, y: -0.7 },
+    ]; // about what jsQR measured on the synthetic camera
+    const qrImg = qrCorners(frame).map((p, i) => ({ x: apply(Ht, p).x + jitter[i].x, y: apply(Ht, p).y + jitter[i].y }));
+    const snap = snapToEdges(img, homography(qrCorners(frame), qrImg), frame, qrImg);
+    expect("H" in snap ? worstCornerError(frame, snap.H, Ht) : snap.fail).toBeLessThan(1);
+  });
+
   it("tracks with three edges and the QR code, but needs all four edges without it", () => {
     const look: Look = { ...defaultLook, border: 14, photo: (x, y) => (y < 25 ? 46 : defaultLook.photo(x, y)) };
     const Ht = truthFor(cornerFrame);
