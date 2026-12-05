@@ -100,7 +100,7 @@ async function read(page: Page) {
 }
 
 /** Opens the viewer on a scene's webcam and taps "Start camera". */
-async function open(scene: string, { refuseCamera = false } = {}) {
+async function open(scene: string, { refuseCamera = false, zoomable = false } = {}) {
   const browser = await puppeteer.launch({
     executablePath: CHROME,
     headless: true,
@@ -115,6 +115,18 @@ async function open(scene: string, { refuseCamera = false } = {}) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.setViewport({ width: W, height: H, deviceScaleFactor: 1 });
+  if (zoomable) {
+    // A phone camera that zooms from 1× to 4×; the zoom it is asked for is recorded instead of applied.
+    await page.evaluateOnNewDocument(() => {
+      const caps = MediaStreamTrack.prototype.getCapabilities;
+      MediaStreamTrack.prototype.getCapabilities = function (this: MediaStreamTrack) {
+        return { ...caps.call(this), zoom: { min: 1, max: 4, step: 0.1 } } as MediaTrackCapabilities;
+      };
+      MediaStreamTrack.prototype.applyConstraints = async function (c?: MediaTrackConstraints) {
+        (window as unknown as { zoomApplied?: number }).zoomApplied = (c?.advanced?.[0] as { zoom?: number } | undefined)?.zoom;
+      };
+    });
+  }
   await page.goto(`${BASE}/x/${SCENES[scene].code}?debug=1`, { waitUntil: "networkidle0" });
   await (await page.$("::-p-text(Start camera)"))!.click();
   return { browser, page, errors };
@@ -250,6 +262,20 @@ describe("viewer on a synthetic camera", () => {
       expect(line).toMatch(/[QEqF]H+D+[^F]*F/); // re-attached within 3 px of the photo
       expect(await page.evaluate((p) => p === document.querySelector("[data-plane] iframe"), player)).toBe(true);
       expect(playerAlwaysOnTop).toBe(true);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  it("zoom: offers a slider when the camera can zoom, and zooms the camera with it", async () => {
+    const { browser, page } = await open("moderate", { zoomable: true });
+    try {
+      const slider = (await page.waitForSelector("input[type=range]", { timeout: 10_000 }))!;
+      expect(await slider.evaluate((s) => [s.min, s.max, s.value])).toEqual(["1", "4", "1"]);
+      await slider.focus();
+      await page.keyboard.press("ArrowRight");
+      await page.waitForFunction(() => (window as unknown as { zoomApplied?: number }).zoomApplied === 1.1, { timeout: 5_000 });
+      results.push(`zoom | slider 1–4×, asked the camera for 1.1×`);
     } finally {
       await browser.close();
     }

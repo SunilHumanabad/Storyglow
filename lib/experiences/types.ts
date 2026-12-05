@@ -30,7 +30,8 @@ export type Experience = {
   code: string;
   /** The photo's size and where its QR code is printed. */
   frame: FrameGeometry;
-  video: { youtubeId: string; rect: Rect };
+  /** The video always fills the photo; text and reveals sit around it. */
+  video: { youtubeId: string };
   texts: TextElement[];
   reveals: Reveal[];
 };

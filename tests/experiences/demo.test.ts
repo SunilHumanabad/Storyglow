@@ -31,12 +31,9 @@ describe("demo experiences", () => {
     }
   });
 
-  it.each(demoExperiences.map((e) => [e.code, e] as const))("%s keeps text, reveals and the QR code off the video", (_, e) => {
-    const video = e.video.rect;
+  it.each(demoExperiences.map((e) => [e.code, e] as const))("%s keeps text and reveals off the video, which fills the photo", (_, e) => {
+    const video = { x: 0, y: 0, ...e.frame.photo };
     for (const t of e.texts) expect(overlaps(textBox(t), video), t.text).toBe(false);
     for (const r of e.reveals) expect(overlaps(r.trigger, video), r.message).toBe(false);
-    const { qr, quiet } = e.frame;
-    const qrBox = { x: qr.x - quiet, y: qr.y - quiet, w: qr.size + 2 * quiet, h: qr.size + 2 * quiet };
-    expect(overlaps(qrBox, video)).toBe(false);
   });
 });

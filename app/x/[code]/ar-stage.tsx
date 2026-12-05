@@ -15,7 +15,7 @@ import { youtubeEmbed } from "./fallback";
 
 const PX_PER_MM = 4; // CSS size of the warped layer before it is warped onto the photo
 const DETECT_W = 960; // camera frames are scaled to this width to read the QR code and find the edges
-const HFOV = 60; // assumed horizontal field of view of the phone camera, degrees
+const HFOV = 60; // assumed horizontal field of view of the phone camera at zoom 1, degrees
 const MIN_TAP = 44; // smallest on-screen tap area of a reveal, CSS px
 const MESSAGE_MM = 4; // reveal message text size on the photo
 const MIN_FONT = 14; // smallest on-screen size of that text, CSS px
@@ -32,13 +32,18 @@ const MESSAGES: Partial<Record<Phase | "starting", string>> = {
 };
 
 type Props = { experience: Experience; debug: boolean; onFallback: (reason: CameraProblem | "chosen") => void };
+type ZoomRange = { min: number; max: number; step: number };
 
 export function ArStage({ experience, debug, onFallback }: Props) {
   const [phase, setPhase] = useState<Phase | "starting">("starting");
   const [wrongCode, setWrongCode] = useState<string | null>(null);
   const [open, setOpen] = useState<number | null>(null); // the reveal whose message is showing
   const [found, setFound] = useState(false); // the photo was found once: the video loads and starts then
+  const [zoomRange, setZoomRange] = useState<ZoomRange | null>(null); // null: this camera cannot zoom
+  const [zoom, setZoom] = useState(1);
   const [stats, setStats] = useState<string[]>([]);
+  const trackRef = useRef<MediaStreamTrack | null>(null);
+  const zoomRef = useRef(1); // the zoom the camera last applied; it narrows the field of view the 3D text is posed with
   const stageRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const glRef = useRef<HTMLCanvasElement>(null);
@@ -61,12 +66,22 @@ export function ArStage({ experience, debug, onFallback }: Props) {
     (async () => {
       const s = await navigator.mediaDevices.getUserMedia({
         audio: false,
-        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        // zoom: true asks for the camera's zoom control where the browser offers one (Chrome on Android)
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 }, zoom: true } as MediaTrackConstraints,
       });
       if (stopped) return s.getTracks().forEach((t) => t.stop());
       stream = s;
       video.srcObject = s;
       await video.play();
+
+      const track = s.getVideoTracks()[0];
+      const z = (track.getCapabilities?.() as { zoom?: ZoomRange } | undefined)?.zoom;
+      if (z && z.max > z.min) {
+        trackRef.current = track;
+        zoomRef.current = (track.getSettings() as { zoom?: number }).zoom ?? z.min;
+        setZoom(zoomRef.current);
+        setZoomRange(z);
+      }
 
       const [{ default: jsQR }, THREE, { FontLoader }, { textMeshes }, fontData] = await Promise.all([
         import("jsqr"),
@@ -103,7 +118,7 @@ export function ArStage({ experience, debug, onFallback }: Props) {
       const dctx = det.getContext("2d", { willReadFrequently: true })!;
       const dbg = debugCanvas.getContext("2d")!;
       const photo = photoCorners(experience.frame);
-      const v = experience.video.rect;
+      const v = experience.frame.photo; // the video fills the photo
       let tracker = initialTracker;
       let lastVideoTime = -1;
       let k = 1; // detection px per camera px
@@ -156,7 +171,8 @@ export function ArStage({ experience, debug, onFallback }: Props) {
         const sc = Math.max(cw / vw, ch / vh);
         const ox = (cw - vw * sc) / 2;
         const oy = (ch - vh * sc) / 2;
-        const key = `${cw}x${ch}x${vw}x${vh}`;
+        // shortcut: a zoom change jumps the photo in the image, so tracking may drop for a moment and re-find it; carry the pose across the zoom if phone tests show it matters
+        const key = `${cw}x${ch}x${vw}x${vh}x${zoomRef.current}`;
         const relayout = key !== layoutKey;
         if (relayout) {
           layoutKey = key;
@@ -165,7 +181,7 @@ export function ArStage({ experience, debug, onFallback }: Props) {
           glCanvas.style.top = `${oy}px`;
           debugCanvas.width = cw;
           debugCanvas.height = ch;
-          f = vw / 2 / Math.tan((HFOV * Math.PI) / 360);
+          f = (vw / 2 / Math.tan((HFOV * Math.PI) / 360)) * zoomRef.current;
           camera.aspect = vw / vh;
           camera.fov = (2 * Math.atan(vh / 2 / f) * 180) / Math.PI;
           camera.updateProjectionMatrix();
@@ -179,8 +195,8 @@ export function ArStage({ experience, debug, onFallback }: Props) {
         if (docked) {
           // Same element, different transform: moving the player in the page would reload the video.
           const fit = Math.min((cw * 0.92) / px(v.w), (ch * 0.4) / px(v.h));
-          const tx = (cw - px(v.w) * fit) / 2 - px(v.x) * fit;
-          const ty = ch - DOCK_GAP - px(v.y + v.h) * fit;
+          const tx = (cw - px(v.w) * fit) / 2;
+          const ty = ch - DOCK_GAP - px(v.h) * fit;
           plane.style.transform = `matrix3d(${fit},0,0,0,0,${fit},0,0,0,0,1,0,${tx},${ty},0,1)`;
         } else if (corners) {
           const Hcam = mul(scale(1 / k), homography(photo, corners)); // photo mm -> camera px
@@ -237,6 +253,16 @@ export function ArStage({ experience, debug, onFallback }: Props) {
     };
   }, [experience, debug]);
 
+  const changeZoom = (value: number) => {
+    setZoom(value);
+    trackRef.current
+      ?.applyConstraints({ advanced: [{ zoom: value } as MediaTrackConstraintSet] })
+      .then(() => {
+        zoomRef.current = value;
+      })
+      .catch(() => setZoom(zoomRef.current)); // the camera refused: show the zoom it kept
+  };
+
   const { photo } = experience.frame;
   return (
     <div ref={stageRef} data-tracking-state={phase} className="fixed inset-0 overflow-hidden bg-black text-white select-none">
@@ -266,6 +292,22 @@ export function ArStage({ experience, debug, onFallback }: Props) {
         )}
       </div>
 
+      {zoomRange && (
+        <label className="absolute inset-x-4 bottom-2 flex h-11 items-center gap-3 rounded-lg bg-black/60 px-4 text-sm">
+          Zoom
+          <input
+            type="range"
+            min={zoomRange.min}
+            max={zoomRange.max}
+            step={zoomRange.step}
+            value={zoom}
+            onChange={(e) => changeZoom(Number(e.target.value))}
+            className="h-11 flex-1 accent-white"
+          />
+          <span className="w-10 text-right tabular-nums">{zoom.toFixed(1)}×</span>
+        </label>
+      )}
+
       <div
         ref={planeRef}
         data-plane
@@ -288,8 +330,7 @@ export function ArStage({ experience, debug, onFallback }: Props) {
           </button>
         ))}
         <iframe
-          className="pointer-events-auto absolute border-0"
-          style={placed(experience.video.rect)}
+          className="pointer-events-auto absolute inset-0 size-full border-0"
           src={found ? youtubeEmbed(experience.video.youtubeId) : undefined}
           title="Video"
           allow="autoplay; encrypted-media; picture-in-picture"
