@@ -108,4 +108,11 @@ describe("tracker", () => {
     }
     expect(due.filter(Boolean)).toHaveLength(3);
   });
+
+  it("reads the QR code on every frame until a lock it agrees with has recorded the edges' look", () => {
+    const untrusted = { ...locked, sigs: null }; // the first lock's fit was too loose to record the edges
+    const s = step(untrusted, nearImg, null, exp, 33);
+    expect(s.phase).toBe("tracking");
+    expect(s.qrDue).toBe(true);
+  });
 });

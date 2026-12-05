@@ -12,7 +12,7 @@ import { apply, homography, type Mat3, type Pt } from "./homography";
 const HOLD_MS = 400; // a good measurement within this long counts as tracking
 const DOCK_MS = 1500; // lost this long: the video docks on screen and keeps playing
 const REFIND_MS = 8000; // look for the photo's edges around where it was lost for this long; then only the QR code
-const QR_EVERY = 10; // while the edges hold the lock, read the QR code (the slow part) on every 10th frame only
+const QR_EVERY = 10; // once the edges hold the lock and their look is recorded, read the QR code (slow) every 10th frame
 const FOLLOW = 0.6; // smoothing: 1 uses each measurement as is; lower is steadier but lags
 const TRUSTED_MM = 0.15; // QR code and edges agree this closely: record what the edges look like
 
@@ -108,7 +108,8 @@ export function step(prev: TrackerState, img: Image, qr: QrRead | null, exp: Exp
     phase: "tracking",
     corners,
     wrongCode,
-    qrDue: !edgeLocked || (frameNo + 1) % QR_EVERY === 0,
+    // Until then, every frame: a step back right after the scan needs the edges' look, which needs the QR code.
+    qrDue: !edgeLocked || !sigs || (frameNo + 1) % QR_EVERY === 0,
     debug,
     frameNo,
     lastSeen: now,
