@@ -131,7 +131,7 @@ All interactions are optional: a plain video-and-frame experience must remain po
 | VW-6 | Once the QR code has been read, the viewer keeps tracking the photo by its frame and edges, without the QR code: from further away, at an angle, or with the code covered (owner's requirement, from the M1 phone test) | Must |
 | VW-7 | *Derived:* when the photo leaves the view, the video keeps playing: it holds its place briefly, then docks on screen, and re-attaches when the photo is found again | Must |
 | VW-8 | *Derived:* the QR code must be read once from close up; until then the viewer asks the person to move closer | Must |
-| VW-9 | The video starts by itself, muted, once the photo is found (or when the normal player opens); one tap on the player turns the sound on, since phones block a video that starts by itself with sound (owner's requirement) | Must |
+| VW-9 | The video starts by itself, with sound, once the photo is found (or when the normal player opens), wherever the browser allows it after the visitor's tap on Start camera or Watch without AR. Where the browser blocks a start with sound (iPhones), the player waits for one tap (owner's requirement) | Must |
 
 ## Non-functional requirements
 
@@ -203,7 +203,7 @@ None.
 |---|---|
 | 2026-12-04 | File created |
 | 2026-12-04 | v0.1 drafted from the product description: requirements, proposed MVP priorities, risks, open questions |
-| 2026-12-05 | v0.6: VW-9, the video starts by itself, muted (owner's requirement) |
+| 2026-12-05 | v0.6: VW-9, the video starts by itself with sound where the browser allows it (owner's requirement) |
 | 2026-12-04 | v0.5: M1 spike results: VW-6 (track after the scan, owner's requirement), VW-7, VW-8; print rules (AR-8) and the coordinate system (TX-3); risks 1 and 2 resolved |
 | 2026-12-04 | v0.4: QR domain set to `storyglow-zeta.vercel.app` |
 | 2026-12-04 | v0.3: one release (1.0) instead of a staged MVP; QR codes on a free `vercel.app` address |

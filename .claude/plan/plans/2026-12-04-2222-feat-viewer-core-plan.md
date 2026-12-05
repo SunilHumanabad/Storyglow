@@ -58,7 +58,7 @@ The M1 spike proved the method on the owner's laptop and phone: the QR code is r
 
 **Content on the photo**
 
-- R7. The video plays in YouTube's embedded player attached to the photo. It starts by itself, muted, once the photo is found; play, pause, replay and sound work through the player's own controls after a tap. (PRD AR-6, IN-2, VW-4, VW-9)
+- R7. The video plays in YouTube's embedded player attached to the photo. It starts by itself, with sound where the browser allows it, once the photo is found; play, pause, replay and sound work through the player's own controls after a tap. (PRD AR-6, IN-2, VW-4, VW-9)
 - R8. Each text element shows as 3D text with depth and its own wording, position, size, colour, depth, alignment and rotation; an experience can have several. (PRD TX-1, TX-2, TX-4, TX-6)
 - R9. Tapping a marked element reveals its hidden message, attached to the frame. (PRD IN-3)
 - R10. When the photo leaves the view, the content holds its place briefly, then the video docks on screen and keeps playing; everything re-attaches when the photo is found. (PRD VW-7)

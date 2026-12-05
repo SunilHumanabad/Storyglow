@@ -15,9 +15,9 @@ const MESSAGES: Record<FallbackReason, string | null> = {
   failed: "The camera could not start. Here is the video as a normal video.",
 };
 
-// Muted: phones only let a video start by itself without sound; one tap on the player turns the sound on.
+// Starts with sound where the visitor's earlier tap allows it (Android); iPhones block that and show the play button.
 export const youtubeEmbed = (youtubeId: string) =>
-  `https://www.youtube-nocookie.com/embed/${youtubeId}?playsinline=1&rel=0&autoplay=1&mute=1`;
+  `https://www.youtube-nocookie.com/embed/${youtubeId}?playsinline=1&rel=0&autoplay=1`;
 
 /** The video in a normal player, for phones and browsers that cannot show it on the photo. */
 export function Fallback({ reason, youtubeId }: { reason: FallbackReason; youtubeId: string }) {
