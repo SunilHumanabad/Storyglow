@@ -37,6 +37,7 @@ export function ArStage({ experience, debug, onFallback }: Props) {
   const [phase, setPhase] = useState<Phase | "starting">("starting");
   const [wrongCode, setWrongCode] = useState<string | null>(null);
   const [open, setOpen] = useState<number | null>(null); // the reveal whose message is showing
+  const [found, setFound] = useState(false); // the photo was found once: the video loads and starts then
   const [stats, setStats] = useState<string[]>([]);
   const stageRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -145,6 +146,7 @@ export function ArStage({ experience, debug, onFallback }: Props) {
           if (tracker.lastSeen === now) updates++;
           setPhase(tracker.phase); // React skips the render when nothing changed
           setWrongCode(tracker.wrongCode);
+          if (tracker.phase === "tracking") setFound(true);
         }
         const { phase, corners } = tracker;
 
@@ -288,7 +290,7 @@ export function ArStage({ experience, debug, onFallback }: Props) {
         <iframe
           className="pointer-events-auto absolute border-0"
           style={placed(experience.video.rect)}
-          src={youtubeEmbed(experience.video.youtubeId)}
+          src={found ? youtubeEmbed(experience.video.youtubeId) : undefined}
           title="Video"
           allow="autoplay; encrypted-media; picture-in-picture"
         />

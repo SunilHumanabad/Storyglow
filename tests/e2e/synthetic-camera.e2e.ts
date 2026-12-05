@@ -214,6 +214,7 @@ describe("viewer on a synthetic camera", () => {
       const out = await read(page);
       results.push(`${scene} | ${out.state} | ${out.hud.slice(1).join(" | ")}`);
       expect(out.state).toBe("searching");
+      expect(await page.$eval("[data-plane] iframe", (f) => f.getAttribute("src"))).toBeNull(); // the video waits for the photo
     } finally {
       await browser.close();
     }
@@ -241,6 +242,7 @@ describe("viewer on a synthetic camera", () => {
       const code = SCENES[scene].code;
       await page.waitForSelector("[data-tracking-state=tracking]", { timeout: 10_000 });
       const player = await page.$("[data-plane] iframe");
+      expect(await page.$eval("[data-plane] iframe", (f) => f.getAttribute("src"))).toContain("autoplay=1&mute=1");
       const { line, playerAlwaysOnTop } = await timeline(page, 12_000, truthOf(code, NEAR), photoCorners(byCode[code].frame));
       await page.screenshot({ path: `${file(scene)}.png` });
       results.push(`${scene} | ${line}`);
