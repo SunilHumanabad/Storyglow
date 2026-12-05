@@ -14,5 +14,5 @@ export async function generateStaticParams() {
 export default async function ExperiencePage({ params }: PageProps<"/x/[code]">) {
   const experience = findExperience((await params).code);
   if (!experience) notFound();
-  return <Viewer experience={experience} />;
+  return <Viewer key={experience.code} experience={experience} />; // the router reuses the page across codes
 }

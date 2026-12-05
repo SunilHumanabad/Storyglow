@@ -43,6 +43,36 @@ describe("tracker", () => {
     expect(s.wrongCode).toBe(other.code);
   });
 
+  it("drops another frame's code once this photo is tracked", () => {
+    const seen = step(initialTracker, nearImg, qrRead(Hn, other.code), exp, 0);
+    const s = step(seen, nearImg, qrRead(Hn), exp, 33);
+    expect(seen.wrongCode).toBe(other.code);
+    expect(s.phase).toBe("tracking");
+    expect(s.wrongCode).toBeNull();
+  });
+
+  it("smooths the photo's position: a sudden jump moves the content only part of the way", () => {
+    const Hs = truth({ ...near, dx: 4 });
+    const s = step(locked, render(Hs, W, H, frame, undefined, 2), null, exp, 33);
+    const [was, now, target] = [locked.corners![0], s.corners![0], apply(Hs, { x: 0, y: 0 })];
+    const share = Math.hypot(now.x - was.x, now.y - was.y) / Math.hypot(target.x - was.x, target.y - was.y);
+    expect(share).toBeGreaterThan(0.4);
+    expect(share).toBeLessThan(0.8);
+  });
+
+  it("does not record the edges' look from a loose fit", () => {
+    const noisy = render(Hn, W, H, frame, undefined, 2);
+    let seed = 1;
+    for (let k = 0; k < noisy.data.length; k += 4) {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      noisy.data[k] = noisy.data[k + 1] = noisy.data[k + 2] = noisy.data[k] + ((seed / 2147483648) * 2 - 1) * 120;
+    }
+    const s = step(initialTracker, noisy, qrRead(Hn), exp, 0);
+    expect(s.phase).toBe("tracking");
+    expect(Number(s.debug.edges.match(/([\d.]+) mm rms/)![1])).toBeGreaterThanOrEqual(0.15);
+    expect(s.sigs).toBeNull();
+  });
+
   it("ignores a QR code that is not a Storyglow address", () => {
     const s = step(initialTracker, nearImg, { ...qrRead(Hn), payload: `https://example.com/x/${exp.code}` }, exp, 0);
     expect(s.phase).toBe("searching");
