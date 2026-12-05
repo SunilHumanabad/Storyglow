@@ -2,7 +2,7 @@
 
 Storyglow turns printed photo frames into interactive AR memories: a creator links a YouTube video, 3D text and interactions to a frame through a QR code, and viewers open it in their phone's browser with the frame as the AR anchor. Creators never upload a photo.
 
-Status: PRD v0.7. One release (1.0) once everything is built. Next.js 16 app at the repo root; hosted on Vercel Hobby (free) at https://storyglow-zeta.vercel.app. Creators log in with email and password; viewers never log in. M1 spike done: the QR code locates the photo once, the photo's printed edges track it, and the YouTube video stays on the photo (ADR 0004, 0005). M2, the viewer core, is built on branch `feat/m2-viewer-core` and waits for the owner's phone check: QR codes open `/x/<code>` (`app/x/`), tracking lives in `lib/ar/`, experiences come from `lib/experiences/` (two demos, test sheets at `/print/<code>`). See [PLAN.md](PLAN.md).
+Status: PRD v0.8. One release (1.0) once everything is built. Next.js 16 app at the repo root; hosted on Vercel Hobby (free) at https://storyglow-zeta.vercel.app. Creators log in with email and password; viewers never log in. M1 spike done: the QR code locates the photo once, the photo's printed edges track it, and the YouTube video stays on the photo (ADR 0004, 0005). M2, the viewer core, is built on branch `feat/m2-viewer-core` and waits for the owner's phone check: QR codes open `/x/<code>` (`app/x/`), tracking lives in `lib/ar/`, experiences come from `lib/experiences/` (two demos, test sheets at `/print/<code>`). See [PLAN.md](PLAN.md).
 
 ## App code
 

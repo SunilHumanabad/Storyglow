@@ -41,9 +41,11 @@ export function ArStage({ experience, debug, onFallback }: Props) {
   const [found, setFound] = useState(false); // the photo was found once: the video loads and starts then
   const [zoomRange, setZoomRange] = useState<ZoomRange | null>(null); // null: this camera cannot zoom
   const [zoom, setZoom] = useState(1);
+  const [size, setSize] = useState(1); // the visitor's size for the video, text and boxes
   const [stats, setStats] = useState<string[]>([]);
   const trackRef = useRef<MediaStreamTrack | null>(null);
   const zoomRef = useRef(1); // the zoom the camera last applied; it narrows the field of view the 3D text is posed with
+  const sizeRef = useRef(1); // `size` for the render loop
   const stageRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const glRef = useRef<HTMLCanvasElement>(null);
@@ -119,6 +121,7 @@ export function ArStage({ experience, debug, onFallback }: Props) {
       const dbg = debugCanvas.getContext("2d")!;
       const photo = photoCorners(experience.frame);
       const v = experience.frame.photo; // the video fills the photo
+      const sizeMatrix = new THREE.Matrix4();
       let tracker = initialTracker;
       let lastVideoTime = -1;
       let k = 1; // detection px per camera px
@@ -200,9 +203,12 @@ export function ArStage({ experience, debug, onFallback }: Props) {
           plane.style.transform = `matrix3d(${fit},0,0,0,0,${fit},0,0,0,0,1,0,${tx},${ty},0,1)`;
         } else if (corners) {
           const Hcam = mul(scale(1 / k), homography(photo, corners)); // photo mm -> camera px
-          const Hs = mul([sc, 0, ox, 0, sc, oy, 0, 0, 1], Hcam); // photo mm -> stage CSS px
+          // The visitor's size grows the video, text and boxes about the photo's centre.
+          const g = sizeRef.current;
+          const [gx, gy] = [(v.w / 2) * (1 - g), (v.h / 2) * (1 - g)];
+          const Hs = mul(mul([sc, 0, ox, 0, sc, oy, 0, 0, 1], Hcam), [g, 0, gx, 0, g, gy, 0, 0, 1]); // photo mm -> stage CSS px
           plane.style.transform = cssMatrix3d(mul(Hs, scale(1 / PX_PER_MM)));
-          anchor.matrix.fromArray(poseFromHomography(Hcam, f, vw / 2, vh / 2));
+          anchor.matrix.fromArray(poseFromHomography(Hcam, f, vw / 2, vh / 2)).multiply(sizeMatrix.makeScale(g, g, g).setPosition(gx, gy, 0));
           anchor.matrixWorldNeedsUpdate = true;
           // However far away the photo is, keep each reveal tappable and its message readable.
           experience.reveals.forEach(({ trigger: r }, i) => {
@@ -292,21 +298,22 @@ export function ArStage({ experience, debug, onFallback }: Props) {
         )}
       </div>
 
-      {zoomRange && (
-        <label className="absolute inset-x-4 bottom-2 flex h-11 items-center gap-3 rounded-lg bg-black/60 px-4 text-sm">
-          Zoom
-          <input
-            type="range"
-            min={zoomRange.min}
-            max={zoomRange.max}
-            step={zoomRange.step}
-            value={zoom}
-            onChange={(e) => changeZoom(Number(e.target.value))}
-            className="h-11 flex-1 accent-white"
+      {/* Under the docked video only the camera row shows, so it fits in DOCK_GAP. */}
+      <div className="absolute inset-x-4 bottom-2 flex flex-col gap-2">
+        {found && phase !== "docked" && (
+          <Slider
+            label="Size"
+            name="Size of the video, text and boxes"
+            range={{ min: 1, max: 3, step: 0.1 }}
+            value={size}
+            onChange={(value) => {
+              sizeRef.current = value;
+              setSize(value);
+            }}
           />
-          <span className="w-10 text-right tabular-nums">{zoom.toFixed(1)}×</span>
-        </label>
-      )}
+        )}
+        {zoomRange && <Slider label="Camera" name="Camera zoom" range={zoomRange} value={zoom} onChange={changeZoom} />}
+      </div>
 
       <div
         ref={planeRef}
@@ -337,5 +344,27 @@ export function ArStage({ experience, debug, onFallback }: Props) {
         />
       </div>
     </div>
+  );
+}
+
+type SliderProps = { label: string; name: string; range: ZoomRange; value: number; onChange: (value: number) => void };
+
+/** One row of the controls at the bottom: a short visible label, the slider, and its value. */
+function Slider({ label, name, range, value, onChange }: SliderProps) {
+  return (
+    <label className="flex h-11 items-center gap-3 rounded-lg bg-black/60 px-4 text-sm">
+      <span className="w-14">{label}</span>
+      <input
+        type="range"
+        aria-label={name}
+        min={range.min}
+        max={range.max}
+        step={range.step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="h-11 flex-1 accent-white"
+      />
+      <span className="w-10 text-right tabular-nums">{value.toFixed(1)}×</span>
+    </label>
   );
 }

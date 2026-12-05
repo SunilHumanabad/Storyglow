@@ -16,8 +16,9 @@ const MESSAGES: Record<FallbackReason, string | null> = {
 };
 
 // Starts with sound where the visitor's earlier tap allows it (Android); iPhones block that and show the play button.
+// No YouTube controls, fullscreen button or annotations (owner's choice): tapping the video plays and pauses it.
 export const youtubeEmbed = (youtubeId: string) =>
-  `https://www.youtube-nocookie.com/embed/${youtubeId}?playsinline=1&rel=0&autoplay=1`;
+  `https://www.youtube-nocookie.com/embed/${youtubeId}?playsinline=1&rel=0&autoplay=1&controls=0&fs=0&iv_load_policy=3`;
 
 /** The video in a normal player, for phones and browsers that cannot show it on the photo. */
 export function Fallback({ reason, youtubeId }: { reason: FallbackReason; youtubeId: string }) {

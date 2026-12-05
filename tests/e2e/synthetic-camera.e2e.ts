@@ -254,7 +254,9 @@ describe("viewer on a synthetic camera", () => {
       const code = SCENES[scene].code;
       await page.waitForSelector("[data-tracking-state=tracking]", { timeout: 10_000 });
       const player = await page.$("[data-plane] iframe");
-      expect(await page.$eval("[data-plane] iframe", (f) => f.getAttribute("src"))).toMatch(/autoplay=1$/); // with sound
+      const src = await page.$eval("[data-plane] iframe", (f) => f.getAttribute("src"));
+      expect(src).toContain("autoplay=1&controls=0&fs=0"); // with sound, without YouTube's buttons
+      expect(src).not.toContain("mute");
       const { line, playerAlwaysOnTop } = await timeline(page, 12_000, truthOf(code, NEAR), photoCorners(byCode[code].frame));
       await page.screenshot({ path: `${file(scene)}.png` });
       results.push(`${scene} | ${line}`);
@@ -270,12 +272,30 @@ describe("viewer on a synthetic camera", () => {
   it("zoom: offers a slider when the camera can zoom, and zooms the camera with it", async () => {
     const { browser, page } = await open("moderate", { zoomable: true });
     try {
-      const slider = (await page.waitForSelector("input[type=range]", { timeout: 10_000 }))!;
+      const slider = (await page.waitForSelector("input[aria-label='Camera zoom']", { timeout: 10_000 }))!;
       expect(await slider.evaluate((s) => [s.min, s.max, s.value])).toEqual(["1", "4", "1"]);
       await slider.focus();
       await page.keyboard.press("ArrowRight");
       await page.waitForFunction(() => (window as unknown as { zoomApplied?: number }).zoomApplied === 1.1, { timeout: 5_000 });
       results.push(`zoom | slider 1–4×, asked the camera for 1.1×`);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  it("size: grows the video, text and boxes together about the photo's centre", async () => {
+    const { browser, page } = await open("moderate");
+    try {
+      await page.waitForSelector("[data-tracking-state=tracking]", { timeout: 10_000 });
+      const slider = (await page.waitForSelector("input[aria-label='Size of the video, text and boxes']"))!;
+      await slider.focus();
+      await page.keyboard.press("End"); // 3×
+      await sleep(1500);
+      const { w, h } = inside.frame.photo;
+      const grown = mul(truthOf(inside.code, SCENES.moderate.keys[0][1]), [3, 0, -w, 0, 3, -h, 0, 0, 1]); // 3× about the centre
+      const err = cornerError((await read(page)).transform, grown, photoCorners(inside.frame));
+      results.push(`size | 3×: the warped layer within ${err.toFixed(1)} px of the photo grown 3× about its centre`);
+      expect(err).toBeLessThan(6); // the still scenes' 2 px, grown with the layer
     } finally {
       await browser.close();
     }
