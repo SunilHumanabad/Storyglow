@@ -4,7 +4,7 @@
 /** 10 characters of Crockford base32 (digits and capitals without I, L, O or U). */
 const CODE = /^[0-9A-HJKMNP-TV-Z]{10}$/;
 
-export const SITE = "https://storyglow-zeta.vercel.app";
+const SITE = "https://storyglow-zeta.vercel.app";
 
 /** The code in its canonical uppercase form, or null if `input` is not a valid code. Letter case is ignored. */
 export function normalizeCode(input: string): string | null {

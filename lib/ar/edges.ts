@@ -1,7 +1,7 @@
 // Snap an estimate of the photo's position onto its printed edges.
 // Work happens in detection-image pixels; plane units are mm (see frame.ts).
 
-import { qrCorners, type FrameGeometry } from "./frame";
+import { qrBox, qrCorners, type FrameGeometry } from "./frame";
 import { apply, invert, mul, solveLinear, type Mat3, type Pt } from "./homography";
 
 export type Image = { w: number; h: number; data: Uint8ClampedArray }; // RGBA, as from getImageData
@@ -47,20 +47,18 @@ function lum(img: Image, x: number, y: number): number {
 type Sample = { edge: Edge; origin: Pt; cands: Pt[] };
 
 /** True when edge point P lies alongside the QR box (with its quiet zone) and the box is close to that edge. */
-function besideQr({ qr, quiet }: FrameGeometry, edge: Edge, P: Pt): boolean {
-  const x0 = qr.x - quiet;
-  const x1 = qr.x + qr.size + quiet;
-  const y0 = qr.y - quiet;
-  const y1 = qr.y + qr.size + quiet;
+function besideQr(frame: FrameGeometry, edge: Edge, P: Pt): boolean {
+  const { x0, x1, y0, y1 } = qrBox(frame);
   const [along, lo, hi, nearLo, nearHi] = edge.axis === "y" ? [P.x, x0, x1, y0, y1] : [P.y, y0, y1, x0, x1];
   const gapToEdge = edge.c < nearLo ? nearLo - edge.c : edge.c > nearHi ? edge.c - nearHi : 0;
   return along >= lo && along <= hi && gapToEdge <= QR_NEAR_MM;
 }
 
 /** Distance (mm) from plane point P to the QR box with its quiet zone. */
-function fromQr({ qr, quiet }: FrameGeometry, P: Pt): number {
-  const dx = Math.max(qr.x - quiet - P.x, 0, P.x - (qr.x + qr.size + quiet));
-  const dy = Math.max(qr.y - quiet - P.y, 0, P.y - (qr.y + qr.size + quiet));
+function fromQr(frame: FrameGeometry, P: Pt): number {
+  const { x0, x1, y0, y1 } = qrBox(frame);
+  const dx = Math.max(x0 - P.x, 0, P.x - x1);
+  const dy = Math.max(y0 - P.y, 0, P.y - y1);
   return Math.hypot(dx, dy);
 }
 

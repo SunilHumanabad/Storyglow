@@ -11,6 +11,7 @@ import { apply, cssMatrix3d, homography, mul, poseFromHomography, type Mat3 } fr
 import { cameraProblem, type CameraProblem } from "@/lib/ar/support";
 import { initialTracker, step, type Phase } from "@/lib/ar/tracker";
 import type { Experience, Rect } from "@/lib/experiences/types";
+import { youtubeEmbed } from "./fallback";
 
 const PX_PER_MM = 4; // CSS size of the warped layer before it is warped onto the photo
 const DETECT_W = 960; // camera frames are scaled to this width to read the QR code and find the edges
@@ -120,7 +121,8 @@ export function ArStage({ experience, debug, onFallback }: Props) {
         const now = performance.now();
 
         // 1. Measure each new camera frame: read the QR code when the tracker asks for it, then track.
-        if (video.currentTime !== lastVideoTime) {
+        const newFrame = video.currentTime !== lastVideoTime;
+        if (newFrame) {
           lastVideoTime = video.currentTime;
           k = Math.min(1, DETECT_W / vw);
           const dw = Math.round(vw * k);
@@ -153,7 +155,8 @@ export function ArStage({ experience, debug, onFallback }: Props) {
         const ox = (cw - vw * sc) / 2;
         const oy = (ch - vh * sc) / 2;
         const key = `${cw}x${ch}x${vw}x${vh}`;
-        if (key !== layoutKey) {
+        const relayout = key !== layoutKey;
+        if (relayout) {
           layoutKey = key;
           renderer.setSize(vw * sc, vh * sc);
           glCanvas.style.left = `${ox}px`;
@@ -173,10 +176,10 @@ export function ArStage({ experience, debug, onFallback }: Props) {
         anchor.visible = phase === "tracking" || phase === "holding";
         if (docked) {
           // Same element, different transform: moving the player in the page would reload the video.
-          const s = Math.min((cw * 0.92) / px(v.w), (ch * 0.4) / px(v.h));
-          const tx = (cw - px(v.w) * s) / 2 - px(v.x) * s;
-          const ty = ch - DOCK_GAP - px(v.y + v.h) * s;
-          plane.style.transform = `matrix3d(${s},0,0,0,0,${s},0,0,0,0,1,0,${tx},${ty},0,1)`;
+          const fit = Math.min((cw * 0.92) / px(v.w), (ch * 0.4) / px(v.h));
+          const tx = (cw - px(v.w) * fit) / 2 - px(v.x) * fit;
+          const ty = ch - DOCK_GAP - px(v.y + v.h) * fit;
+          plane.style.transform = `matrix3d(${fit},0,0,0,0,${fit},0,0,0,0,1,0,${tx},${ty},0,1)`;
         } else if (corners) {
           const Hcam = mul(scale(1 / k), homography(photo, corners)); // photo mm -> camera px
           const Hs = mul([sc, 0, ox, 0, sc, oy, 0, 0, 1], Hcam); // photo mm -> stage CSS px
@@ -196,7 +199,7 @@ export function ArStage({ experience, debug, onFallback }: Props) {
             el.style.transform = `scale(${Math.max(1, MIN_TAP / Math.min(w, h), font)})`;
           });
         }
-        renderer.render(scene, camera);
+        if (newFrame || relayout) renderer.render(scene, camera); // the 3D text only moves with these; the canvas keeps its last frame
 
         // 4. With ?debug=1: the edge samples, and the numbers once a second.
         if (debug) {
@@ -239,7 +242,6 @@ export function ArStage({ experience, debug, onFallback }: Props) {
       <canvas ref={glRef} className="pointer-events-none absolute" />
       <canvas ref={debugRef} className="pointer-events-none absolute inset-0" />
 
-      {/* Our messages sit below the warped layer, so they can never cover the player. */}
       <div className="absolute inset-x-0 top-0 flex flex-col items-center gap-3 p-4">
         <button className="self-end rounded-lg bg-black/60 px-3 py-2 text-sm" onClick={() => onFallback("chosen")}>
           Watch without AR
@@ -262,7 +264,6 @@ export function ArStage({ experience, debug, onFallback }: Props) {
         )}
       </div>
 
-      {/* The photo's plane at PX_PER_MM, warped onto the photo (or docked) by a matrix3d transform. */}
       <div
         ref={planeRef}
         data-plane
@@ -287,7 +288,7 @@ export function ArStage({ experience, debug, onFallback }: Props) {
         <iframe
           className="pointer-events-auto absolute border-0"
           style={placed(experience.video.rect)}
-          src={`https://www.youtube-nocookie.com/embed/${experience.video.youtubeId}?playsinline=1&rel=0`}
+          src={youtubeEmbed(experience.video.youtubeId)}
           title="Video"
           allow="autoplay; encrypted-media; picture-in-picture"
         />

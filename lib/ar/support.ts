@@ -17,6 +17,14 @@ export function arSupport(w: Pick<Window, "isSecureContext" | "navigator" | "doc
 
 /** What went wrong, from the error `getUserMedia` rejected with. */
 export function cameraProblem(error: unknown): CameraProblem {
-  const name = (error as Error | null)?.name;
-  return name === "NotAllowedError" ? "refused" : name === "NotFoundError" ? "no-camera" : name === "NotReadableError" ? "busy" : "failed";
+  switch ((error as Error | null)?.name) {
+    case "NotAllowedError":
+      return "refused";
+    case "NotFoundError":
+      return "no-camera";
+    case "NotReadableError":
+      return "busy";
+    default:
+      return "failed";
+  }
 }

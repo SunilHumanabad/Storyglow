@@ -15,6 +15,8 @@ const MESSAGES: Record<FallbackReason, string | null> = {
   failed: "The camera could not start. Here is the video as a normal video.",
 };
 
+export const youtubeEmbed = (youtubeId: string) => `https://www.youtube-nocookie.com/embed/${youtubeId}?playsinline=1&rel=0`;
+
 /** The video in a normal player, for phones and browsers that cannot show it on the photo. */
 export function Fallback({ reason, youtubeId }: { reason: FallbackReason; youtubeId: string }) {
   const message = MESSAGES[reason];
@@ -23,7 +25,7 @@ export function Fallback({ reason, youtubeId }: { reason: FallbackReason; youtub
       {message && <p className="max-w-md text-center leading-6">{message}</p>}
       <iframe
         className="aspect-video w-full max-w-3xl border-0"
-        src={`https://www.youtube-nocookie.com/embed/${youtubeId}?playsinline=1&rel=0`}
+        src={youtubeEmbed(youtubeId)}
         title="Video"
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
         allowFullScreen

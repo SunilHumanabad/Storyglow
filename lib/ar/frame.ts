@@ -21,6 +21,11 @@ export function photoCorners({ photo }: FrameGeometry): Pt[] {
   ];
 }
 
+/** The QR symbol with its quiet zone. */
+export function qrBox({ qr, quiet }: FrameGeometry) {
+  return { x0: qr.x - quiet, y0: qr.y - quiet, x1: qr.x + qr.size + quiet, y1: qr.y + qr.size + quiet };
+}
+
 /** The QR symbol's corners in jsQR's order: top-left, top-right, bottom-right, bottom-left. */
 export function qrCorners({ qr }: FrameGeometry): Pt[] {
   return [

@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
+import { qrBox } from "@/lib/ar/frame";
 import { allCodes, findExperience } from "@/lib/experiences";
 import { qrPayload } from "@/lib/experiences/codes";
 
@@ -29,10 +30,11 @@ export default async function PrintSheet({ params }: PageProps<"/print/[code]">)
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (symbol.modules.get(r, c)) path += `M${c} ${r}h1v1h-1z`;
 
   // Everything is placed on the photo's plane; shift it so the frame and the QR code both land on the sheet.
-  const left = Math.min(-BORDER, qr.x - quiet);
-  const top = Math.min(-BORDER, qr.y - quiet);
-  const right = Math.max(photo.w + BORDER, qr.x + qr.size + quiet);
-  const bottom = Math.max(photo.h + BORDER, qr.y + qr.size + quiet);
+  const box = qrBox(exp.frame);
+  const left = Math.min(-BORDER, box.x0);
+  const top = Math.min(-BORDER, box.y0);
+  const right = Math.max(photo.w + BORDER, box.x1);
+  const bottom = Math.max(photo.h + BORDER, box.y1);
   const at = (x: number, y: number, w: number, h: number) =>
     ({ position: "absolute", left: mm(x - left), top: mm(y - top), width: mm(w), height: mm(h) }) as const;
 
@@ -68,7 +70,7 @@ export default async function PrintSheet({ params }: PageProps<"/print/[code]">)
             style={{ left: "8mm", bottom: "8mm", width: "60mm", height: "30mm", background: "#2b2440", borderRadius: "40mm 40mm 0 0" }}
           />
         </div>
-        <div className="bg-white" style={{ ...at(qr.x - quiet, qr.y - quiet, qr.size + 2 * quiet, qr.size + 2 * quiet), padding: mm(quiet) }}>
+        <div className="bg-white" style={{ ...at(box.x0, box.y0, qr.size + 2 * quiet, qr.size + 2 * quiet), padding: mm(quiet) }}>
           <svg viewBox={`0 0 ${n} ${n}`} width={mm(qr.size)} height={mm(qr.size)} shapeRendering="crispEdges" aria-label={`QR code: ${payload}`}>
             <path d={path} fill="#000" />
           </svg>

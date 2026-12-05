@@ -18,6 +18,10 @@ describe("experience codes", () => {
     }
   });
 
+  it("keeps the address printed on frames", () => {
+    expect(experienceUrl("511F16RNHD")).toBe("https://storyglow-zeta.vercel.app/x/511F16RNHD");
+  });
+
   it("puts the address in the QR code in capitals, which needs a smaller QR version", () => {
     const payload = qrPayload(code);
     expect(payload).toMatch(/^[0-9A-Z $%*+\-./:]+$/); // QR alphanumeric mode

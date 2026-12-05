@@ -1,5 +1,5 @@
 // The shape of one Storyglow experience. Positions and sizes are millimetres on the photo's plane:
-// origin at the photo's top-left corner, x to the right, y down. The editor will store this same shape.
+// origin at the photo's top-left corner, x to the right, y down.
 
 import type { FrameGeometry } from "../ar/frame";
 
