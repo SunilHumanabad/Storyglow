@@ -52,9 +52,10 @@ export default async function PrintSheet({ params }: PageProps<"/print/[code]">)
         </p>
       </div>
 
-      <div className="relative" style={{ width: mm(right - left), height: mm(bottom - top), ...printColours }}>
+      <div data-sheet className="relative" style={{ width: mm(right - left), height: mm(bottom - top), ...printColours }}>
         <div style={{ ...at(-BORDER, -BORDER, photo.w + 2 * BORDER, photo.h + 2 * BORDER), background: "#3b2a1e" }} />
         <div
+          data-photo
           className="overflow-hidden"
           style={{
             ...at(0, 0, photo.w, photo.h),

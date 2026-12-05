@@ -1,6 +1,6 @@
 # Storyglow: Database
 
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 Status: no database yet
 
 ## Overview
@@ -50,4 +50,4 @@ Purpose: TBD
 
 ## Seed and test data
 
-How to load seed data locally, and where fixtures live. TBD.
+No database yet. The two demo experiences are hand-written in `lib/experiences/demo.ts`; their shape (photo size, QR rectangle, video, text and reveal elements, all in mm on the photo's plane) is the `Experience` type in `lib/experiences/types.ts`, which the database will store in M3.

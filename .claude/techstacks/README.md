@@ -1,6 +1,6 @@
 # Tech stack
 
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 Status: framework, hosting and the AR stack chosen; the rest is open. Record each choice here when it is made, with an ADR in `.claude/architecture/adr/` for the significant ones.
 
@@ -23,7 +23,7 @@ Status: framework, hosting and the AR stack chosen; the rest is open. Record eac
 | AI / LLM | None: the PRD has no AI features | | | |
 | Hosting / deploy | Vercel, Hobby plan (free) | | Owner's choice ([ADR 0003](../architecture/adr/0003-host-on-vercel-hobby.md)) | |
 | Email (password resets) | TBD: free tier | | PRD ED-7 | |
-| Testing | Vitest, node environment | 5.1.2 | Runs the TypeScript tracking math directly, no browser needed; `npm test` runs `tests/**/*.test.ts` | `vitest.config.mts` |
+| Testing | Vitest, node environment; puppeteer-core with the machine's Chrome for the synthetic-camera check | 5.1.2 | Runs the TypeScript tracking math directly, no browser needed; `npm test` runs `tests/**/*.test.ts`, `npm run test:e2e` runs `tests/e2e/` against a production server | `vitest.config.mts`, `vitest.e2e.config.mts` |
 
 For each technology that needs more than a row, add a file in this folder (copy [_template.md](_template.md)) and link it from the table.
 

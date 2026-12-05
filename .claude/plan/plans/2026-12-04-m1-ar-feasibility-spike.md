@@ -112,7 +112,7 @@ The results table below, filled in for every device and condition, plus a short 
 | A2.1 (fix) | Synthetic camera | same move | Tracked throughout | Within 3 px of the true far pose for the whole hold (59 samples); the QR code unreadable there |
 | A2.1 (fix) | Synthetic camera | Camera swings off the photo for 2 s, then back | Hold → dock → found again | Holds the last position ~0.5 s, docks the video, re-anchors within 3 px when the photo returns |
 
-Synthetic camera ([spike-m1/e2e.mts](spike-m1/e2e.mts)): the test sheet rendered through a known pinhole camera (60° field of view) and fed to Chrome as a fake webcam, so every error is measured against ground truth. It has no blur, noise or motion, so real jitter is still unmeasured.
+Synthetic camera (the harness was then at `spike-m1/e2e.mts`; since M2 it is [tests/e2e/synthetic-camera.e2e.ts](../../../tests/e2e/synthetic-camera.e2e.ts) and checks the real viewer): the test sheet rendered through a known pinhole camera (60° field of view) and fed to Chrome as a fake webcam, so every error is measured against ground truth. It has no blur, noise or motion, so real jitter is still unmeasured.
 
 ### Findings: prototype A
 
