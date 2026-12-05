@@ -24,6 +24,8 @@ npm run dev     # dev server
 npm run build   # production build
 npm run start   # serve the production build
 npm run lint    # ESLint
+npm test        # unit tests (Vitest)
+npm run test:e2e  # synthetic-camera check; needs `npx next start -p 3124` on a production build
 ```
 
 ## Gotchas
@@ -35,7 +37,9 @@ npm run lint    # ESLint
 
 - Camera access needs HTTPS, even in development. To test on a phone, run the dev server over HTTPS (check `next dev --help` for the HTTPS option) and trust its certificate on the phone, or push and open the Vercel preview URL, which is HTTPS already.
 - In the App Router, `ssr: false` is only allowed inside a Client Component.
-- A QR code is printed for good, so the viewer route's URL shape must never change. Treat it as a public API.
+- A QR code is printed for good, so the viewer route's URL shape must never change. Treat it as a public API. QR codes carry it in capitals (`/X/<CODE>`); a rewrite in `next.config.ts` serves that as `/x/<code>`.
+- With Cache Components, `dynamicParams` is unavailable: `generateStaticParams` prerenders the known codes, any other code renders on demand, and the page must call `notFound()` itself. The first request for an unknown code returns status 200 (the shell has already streamed) with the not-found page and a noindex tag; later requests get a cached 404.
+- `useSearchParams()` in a prerendered page needs a Suspense boundary. The viewer reads `location.search` when "Start camera" is tapped instead.
 
 ## Docs
 

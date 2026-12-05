@@ -4,7 +4,7 @@
 
 Storyglow turns printed photo frames into interactive AR memories. A creator links a YouTube video, 3D text and interactive elements to a frame through a QR code. Anyone who scans the code opens the experience in their phone's browser, with no app to install, and sees the content anchored to the frame.
 
-Status: early development. The app is a fresh Next.js scaffold; the first milestone is an AR feasibility spike.
+Status: early development. The viewer works: a frame's QR code opens `/x/<code>`, which tracks the photo and pins the video and 3D text to it. Experiences are hand-written for now (two demos, with printable test sheets at `/print/<code>`); the creator editor comes next.
 
 ## Run it
 
@@ -15,6 +15,7 @@ npm install
 npm run dev      # http://localhost:3000
 npm run build    # production build
 npm run lint
+npm test         # unit tests
 ```
 
 Phones only allow camera access over HTTPS, so test AR on a phone through a Vercel preview deployment.

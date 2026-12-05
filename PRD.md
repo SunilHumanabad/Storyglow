@@ -1,7 +1,7 @@
 # Storyglow: Product Requirements
 
-Last updated: 2026-12-04
-Status: Draft v0.5. Requirements come from the product description in [.claude/references/storyglow-about-app.md](.claude/references/storyglow-about-app.md). The owner's decisions are under [Decisions](#decisions). Derived requirements (marked *derived*) are Claude's proposals.
+Last updated: 2026-12-05
+Status: Draft v0.8. Requirements come from the product description in [.claude/references/storyglow-about-app.md](.claude/references/storyglow-about-app.md). The owner's decisions are under [Decisions](#decisions). Derived requirements (marked *derived*) are Claude's proposals.
 Owner: SunilHumanabad
 
 **Tagline:** Every frame holds a story.
@@ -73,6 +73,7 @@ Everything below ships in release 1.0. Priority sets the build order: **Must** f
 | AR-6 | The video appears anchored to the frame and stays aligned as the camera or frame moves, where tracking permits | Must |
 | AR-7 | The creator flow has no photograph upload and no image-target selection | Must |
 | AR-8 | *Derived (M1 spike):* the printed layout gives tracking what it needs, and the QR download explains it: the QR code at a known size and position relative to the photo (from ED-10) with a white quiet zone, and a photo edge that stands out from the frame or mat (a thin keyline where it would not) | Must |
+| AR-9 | The video always covers the whole photo; text and interactive elements sit around it, outside the photo. The creator places those elements (ED-1, ED-2) but never sizes the video (owner's requirement) | Must |
 
 ### Text and 3D content
 
@@ -131,6 +132,10 @@ All interactions are optional: a plain video-and-frame experience must remain po
 | VW-6 | Once the QR code has been read, the viewer keeps tracking the photo by its frame and edges, without the QR code: from further away, at an angle, or with the code covered (owner's requirement, from the M1 phone test) | Must |
 | VW-7 | *Derived:* when the photo leaves the view, the video keeps playing: it holds its place briefly, then docks on screen, and re-attaches when the photo is found again | Must |
 | VW-8 | *Derived:* the QR code must be read once from close up; until then the viewer asks the person to move closer | Must |
+| VW-9 | The video starts by itself, with sound, once the photo is found (or when the normal player opens), wherever the browser allows it after the visitor's tap on Start camera or Watch without AR. Where the browser blocks a start with sound (iPhones), the player waits for one tap (owner's requirement) | Must |
+| VW-10 | The viewer offers a camera zoom control wherever the phone's browser exposes camera zoom, so the QR code can be read from further away (owner's requirement) | Must |
+| VW-11 | The viewer can make the video, text and objects bigger together, from 1× to 3× around the photo's centre, so the video still covers the whole photo (owner's requirement) | Must |
+| VW-12 | The player shows no YouTube controls, fullscreen button or annotations; tapping the video plays and pauses it. YouTube may still show the video's title and its logo, which no embed setting removes (owner's requirement) | Must |
 
 ## Non-functional requirements
 
@@ -202,6 +207,9 @@ None.
 |---|---|
 | 2026-12-04 | File created |
 | 2026-12-04 | v0.1 drafted from the product description: requirements, proposed MVP priorities, risks, open questions |
+| 2026-12-05 | v0.8: VW-11, size control for the video, text and objects; VW-12, no YouTube controls (owner's requirements) |
+| 2026-12-05 | v0.7: AR-9, the video covers the whole photo with elements around it; VW-10, camera zoom (owner's requirements). Drag-and-drop placement stays in the M3 editor (ED-1, ED-2, ED-9) |
+| 2026-12-05 | v0.6: VW-9, the video starts by itself with sound where the browser allows it (owner's requirement) |
 | 2026-12-04 | v0.5: M1 spike results: VW-6 (track after the scan, owner's requirement), VW-7, VW-8; print rules (AR-8) and the coordinate system (TX-3); risks 1 and 2 resolved |
 | 2026-12-04 | v0.4: QR domain set to `storyglow-zeta.vercel.app` |
 | 2026-12-04 | v0.3: one release (1.0) instead of a staged MVP; QR codes on a free `vercel.app` address |

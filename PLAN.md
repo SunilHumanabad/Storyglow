@@ -1,6 +1,6 @@
 # Storyglow: Plan
 
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 The roadmap and where things stand. Each work item's detailed plan lives in `.claude/plan/plans/`. Requirement IDs refer to [PRD.md](PRD.md).
 
@@ -12,7 +12,7 @@ The roadmap and where things stand. Each work item's detailed plan lives in `.cl
 | PRD v0.5: owner's decisions, QR domain, spike results | [PRD.md](PRD.md) | Done |
 | Next.js app scaffolded at the repo root | [ADR 0002](.claude/architecture/adr/0002-use-nextjs.md) | Done |
 | M1 AR feasibility spike | [plan](.claude/plan/plans/2026-12-04-m1-ar-feasibility-spike.md) | Done: tracking and video anchoring work on the owner's webcam and phone ([ADR 0004](.claude/architecture/adr/0004-track-photo-by-qr-and-printed-edges.md), [ADR 0005](.claude/architecture/adr/0005-ar-libraries-and-video-anchoring.md)) |
-| M2 Viewer core | Not planned yet: `/ce-plan` | Next |
+| M2 Viewer core | [plan](.claude/plan/plans/2026-12-04-2222-feat-viewer-core-plan.md) | Built on branch `feat/m2-viewer-core`: unit tests and the synthetic-camera check pass. Waiting for the owner's phone check and merge |
 
 ## Milestones
 
@@ -22,7 +22,7 @@ One release, 1.0, once every requirement in the PRD is built. The milestones set
 |---|---|---|---|---|
 | M0 | Foundation | Setup, PRD decisions, git and GitHub, Next.js app, Vercel project connected | | Done |
 | M1 | AR feasibility spike | Pick a tracking approach that needs no photo upload; prove anchored YouTube playback on phones; choose the AR libraries | AR-4–AR-8, TX-3, VW-2, VW-4 | Done |
-| M2 | Viewer core | Scan → permission explainer → "move closer" until the QR code locks → tracking by the photo's edges → anchored video and 3D text → play/pause and tap-to-reveal → docked video and fallback. Promotes the spike's tracking code out of `app/spike/` and deletes the spike pages. Uses a hand-written experience file | AR-3–AR-6, TX-1, TX-2, TX-4, TX-6, IN-2, IN-3, VW-1–VW-8 | Next |
+| M2 | Viewer core | Scan → permission explainer → "move closer" until the QR code locks → tracking by the photo's edges → anchored video and 3D text → play/pause and tap-to-reveal → docked video and fallback. Promotes the spike's tracking code out of `app/spike/` and deletes the spike pages. Uses a hand-written experience file | AR-3–AR-6, TX-1, TX-2, TX-4, TX-6, IN-2, IN-3, VW-1–VW-8 | Built, in review |
 | M3 | Creator core | Creator accounts (sign-up, login, password reset), my experiences list, frame setup, YouTube link check, scene editor for desktop and phone with free 3D text placement and guides, element controls, live preview, drafts, publish, QR download with print guidance | AR-1, AR-2, AR-7, AR-8, TX-3, IN-1, ED-1–ED-10 | Not started |
 | M4 | Full feature set | Text animations and advanced styling, effects, 3D objects, info pop-up, call-to-action and link buttons, tap-to-play audio, several video moments, next and previous scenes | TX-5, TX-7, IN-4–IN-11 | Not started |
 | M5 | Release 1.0 | Device-matrix testing, accessibility, privacy and security review, YouTube policy review, production on Vercel at `storyglow-zeta.vercel.app` | Non-functional requirements | Not started |
@@ -32,9 +32,10 @@ Dates are TBD.
 
 ## Next up
 
-1. Plan M2 (viewer core) with `/ce-plan`. Inputs: PRD v0.5, ADR 0004–0005, the spike plan's findings, and the prototype in `app/spike/`.
-2. Seed [DESIGN.md](DESIGN.md) with `/impeccable document` (seed mode) before the viewer's UI is built. The brand basics are already in its Overview.
-3. Check YouTube's API Services policies (minimum player size, elements over the player) before the viewer's layout is final.
+1. Owner: check M2 on a phone through the Vercel preview of `feat/m2-viewer-core`. Print a test sheet from `/print/511F16RNHD` (QR code on the photo) or `/print/CFJCQZRNNQ` (QR code beside the frame) at 100%, scan it with the camera app, and try stepping back and pointing away. Then merge.
+2. Owner: pick the demo YouTube video (M2 plan OQ2); the demos use Blender's Big Buck Bunny until then.
+3. Seed [DESIGN.md](DESIGN.md) with `/impeccable document` (seed mode); M2's screens are plain until then. The brand basics are already in its Overview.
+4. Owner, before launch: decide the YouTube player-rules question (M2 plan OQ1): the player is bent into perspective and can render below 200 × 200 px.
 
 ## Done
 
@@ -50,6 +51,7 @@ Dates are TBD.
 | 2026-12-04 | Vercel connected: production at [storyglow-zeta.vercel.app](https://storyglow-zeta.vercel.app) |
 | 2026-12-04 | Next.js 16.5 app scaffolded (TypeScript, Tailwind CSS 4, ESLint); builds and lints clean |
 | 2026-12-04 | M1 AR feasibility spike: QR code + photo-edge tracking and the anchored YouTube video work on the owner's webcam and phone |
+| 2026-12-05 | M2 viewer core built: `/x/<code>` viewer, tracker state machine, two demo experiences with printable test sheets; spike pages removed |
 
 ## Decisions log
 

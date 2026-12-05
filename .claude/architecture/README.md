@@ -1,8 +1,8 @@
 # Architecture
 
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
-Status: the Next.js app is scaffolded at the repo root; nothing below is built yet. The framework (Next.js) and hosting (Vercel Hobby) are decided; frame tracking and the AR libraries wait for the M1 spike. Requirement IDs refer to [PRD.md](../../PRD.md).
+Status: the viewer route is built (M2): `app/x/[code]/`, with tracking in `lib/ar/` (QR code, then the photo's printed edges; ADR 0004, 0005) and experiences read from `lib/experiences/`. There is no database, editor or login yet. The framework (Next.js) and hosting (Vercel Hobby) are decided. Requirement IDs refer to [PRD.md](../../PRD.md).
 
 ## System context
 
