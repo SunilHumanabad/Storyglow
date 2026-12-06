@@ -10,7 +10,7 @@ import { photoCorners } from "@/lib/ar/frame";
 import { apply, cssMatrix3d, homography, mul, poseFromHomography, type Mat3 } from "@/lib/ar/homography";
 import { cameraProblem, type CameraProblem } from "@/lib/ar/support";
 import { initialTracker, step, type Phase } from "@/lib/ar/tracker";
-import type { Experience, Rect } from "@/lib/experiences/types";
+import { FONTS, type Experience, type Rect } from "@/lib/experiences/types";
 import { youtubeEmbed } from "./fallback";
 
 const PX_PER_MM = 4; // CSS size of the warped layer before it is warped onto the photo
@@ -85,12 +85,13 @@ export function ArStage({ experience, debug, onFallback }: Props) {
         setZoomRange(z);
       }
 
-      const [{ default: jsQR }, THREE, { FontLoader }, { textMeshes }, fontData] = await Promise.all([
+      const fontIds = [...new Set(experience.texts.filter((t) => !t.hidden).map((t) => t.font ?? "sans"))]; // only the fonts in use
+      const [{ default: jsQR }, THREE, { FontLoader }, { textMeshes }, ...fontData] = await Promise.all([
         import("jsqr"),
         import("three"),
         import("three/addons/loaders/FontLoader.js"),
         import("@/lib/ar/text3d"),
-        fetch("/fonts/droid_sans_bold.typeface.json").then((r) => r.json()),
+        ...fontIds.map((id) => fetch(FONTS[id]).then((r) => r.json())),
       ]);
       if (stopped) return;
 
@@ -106,7 +107,8 @@ export function ArStage({ experience, debug, onFallback }: Props) {
       const anchor = new THREE.Group();
       anchor.matrixAutoUpdate = false;
       scene.add(anchor);
-      const meshes = textMeshes(experience.texts, new FontLoader().parse(fontData));
+      const loader = new FontLoader();
+      const meshes = textMeshes(experience.texts, Object.fromEntries(fontIds.map((id, i) => [id, loader.parse(fontData[i])])));
       if (meshes.length) anchor.add(...meshes);
       dispose = () => {
         renderer.dispose();
@@ -211,16 +213,16 @@ export function ArStage({ experience, debug, onFallback }: Props) {
           anchor.matrix.fromArray(poseFromHomography(Hcam, f, vw / 2, vh / 2)).multiply(sizeMatrix.makeScale(g, g, g).setPosition(gx, gy, 0));
           anchor.matrixWorldNeedsUpdate = true;
           // However far away the photo is, keep each reveal tappable and its message readable.
-          experience.reveals.forEach(({ trigger: r }, i) => {
+          experience.reveals.forEach(({ trigger: r, rotation = 0 }, i) => {
             const el = revealRefs.current[i];
-            if (!el) return;
+            if (!el) return; // hidden
             const a = apply(Hs, { x: r.x, y: r.y });
             const b = apply(Hs, { x: r.x + r.w, y: r.y });
             const c = apply(Hs, { x: r.x, y: r.y + r.h });
             const w = Math.hypot(b.x - a.x, b.y - a.y);
             const h = Math.hypot(c.x - a.x, c.y - a.y);
             const font = el.ariaExpanded === "true" ? MIN_FONT / ((px(MESSAGE_MM) * w) / px(r.w)) : 0;
-            el.style.transform = `scale(${Math.max(1, MIN_TAP / Math.min(w, h), font)})`;
+            el.style.transform = `rotate(${rotation}deg) scale(${Math.max(1, MIN_TAP / Math.min(w, h), font)})`;
           });
         }
         if (newFrame || relayout) renderer.render(scene, camera); // the 3D text only moves with these; the canvas keeps its last frame
@@ -321,21 +323,23 @@ export function ArStage({ experience, debug, onFallback }: Props) {
         className="group pointer-events-none absolute top-0 left-0 will-change-transform"
         style={{ width: px(photo.w), height: px(photo.h), transformOrigin: "0 0", visibility: "hidden" }}
       >
-        {experience.reveals.map((r, i) => (
-          <button
-            key={i}
-            ref={(el) => {
-              revealRefs.current[i] = el;
-            }}
-            aria-expanded={open === i}
-            aria-label={open === i ? undefined : "Show the hidden message"}
-            onClick={() => setOpen(open === i ? null : i)}
-            className="pointer-events-auto absolute flex items-center justify-center rounded-xl border-4 border-dashed border-white bg-white/25 text-center font-semibold text-white group-data-[docked=true]:hidden aria-expanded:border-solid aria-expanded:bg-white aria-expanded:text-neutral-900"
-            style={{ ...placed(r.trigger), padding: px(2), fontSize: px(MESSAGE_MM) }}
-          >
-            {open === i ? r.message : "Tap"}
-          </button>
-        ))}
+        {experience.reveals.map((r, i) =>
+          r.hidden ? null : (
+            <button
+              key={i}
+              ref={(el) => {
+                revealRefs.current[i] = el;
+              }}
+              aria-expanded={open === i}
+              aria-label={open === i ? undefined : `${r.label ?? "Tap"}: show the hidden message`}
+              onClick={() => setOpen(open === i ? null : i)}
+              className="pointer-events-auto absolute flex items-center justify-center rounded-xl border-4 border-dashed border-white bg-white/25 text-center font-semibold text-white group-data-[docked=true]:hidden aria-expanded:border-solid aria-expanded:bg-white aria-expanded:text-neutral-900"
+              style={{ ...placed(r.trigger), padding: px(2), fontSize: px(MESSAGE_MM), transform: `rotate(${r.rotation ?? 0}deg)` }}
+            >
+              {open === i ? r.message : (r.label ?? "Tap")}
+            </button>
+          ),
+        )}
         <iframe
           className="pointer-events-auto absolute inset-0 size-full border-0"
           src={found ? youtubeEmbed(experience.video.youtubeId) : undefined}
