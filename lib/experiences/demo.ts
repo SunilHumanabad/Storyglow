@@ -2,6 +2,7 @@
 // bottom-right corner, one with it beside the frame. Each has a printable test sheet at /print/<code>.
 // The video fills the photo, so the text and the reveals sit around it, clear of the test sheet's 10 mm frame border.
 
+import type { FrameSetup } from "./frame-setup";
 import type { Experience } from "./types";
 
 // shortcut: Blender's Big Buck Bunny stands in until the owner picks the demo video.
@@ -10,9 +11,10 @@ const PLACEHOLDER_VIDEO = "aqz-KE-bpKQ";
 const GOLD = "#ffcf73";
 const WHITE = "#ffffff";
 
-export const demoExperiences: Experience[] = [
+export const demoExperiences: (Experience & { setup: FrameSetup })[] = [
   {
     code: "511F16RNHD",
+    setup: { size: "15x10", orientation: "landscape", qr: "bottom-right" },
     frame: { photo: { w: 150, h: 100 }, qr: { x: 111, y: 61, size: 30 }, quiet: 5 },
     video: { youtubeId: PLACEHOLDER_VIDEO },
     texts: [
@@ -24,6 +26,7 @@ export const demoExperiences: Experience[] = [
   },
   {
     code: "CFJCQZRNNQ",
+    setup: { size: "15x10", orientation: "landscape", qr: "beside" },
     frame: { photo: { w: 150, h: 100 }, qr: { x: 173, y: 35, size: 30 }, quiet: 5 },
     video: { youtubeId: PLACEHOLDER_VIDEO },
     texts: [

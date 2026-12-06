@@ -2,11 +2,13 @@
 // Bounds keep anything the viewer renders sane: millimetres on the photo's plane, short text, #rrggbb colours.
 
 import { z } from "zod";
-import { FONTS, type Experience, type FontId } from "./types";
+import { PRINT_SIZES, QR_POSITIONS, type FrameSetup } from "./frame-setup";
+import { FONTS, type Experience } from "./types";
 
-/** An experience as stored: everything except the code, which only the database column holds. */
-export type ExperienceBody = Omit<Experience, "code">;
+/** An experience as stored: everything except the code, which only the database column holds, plus the frame setup its geometry came from. */
+export type ExperienceBody = Omit<Experience, "code"> & { setup: FrameSetup };
 
+const keys = <T extends object>(o: T) => Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];
 const mm = z.number().min(-1000).max(1000);
 const size = (min: number, max: number) => z.number().min(min).max(max);
 const degrees = z.number().min(-360).max(360);
@@ -22,7 +24,7 @@ const text = z.strictObject({
   depth: size(0, 50),
   align: z.enum(["left", "center", "right"]),
   rotation: degrees,
-  font: z.enum(Object.keys(FONTS) as [FontId, ...FontId[]]).optional(),
+  font: z.enum(keys(FONTS)).optional(),
   hidden: z.boolean().optional(),
 });
 
@@ -35,6 +37,11 @@ const reveal = z.strictObject({
 });
 
 export const experienceBodySchema: z.ZodType<ExperienceBody> = z.strictObject({
+  setup: z.strictObject({
+    size: z.enum(keys(PRINT_SIZES)),
+    orientation: z.enum(["landscape", "portrait"]),
+    qr: z.enum(keys(QR_POSITIONS)),
+  }),
   frame: z.strictObject({
     photo: z.strictObject({ w: size(1, 1000), h: size(1, 1000) }),
     qr: z.strictObject({ x: mm, y: mm, size: size(5, 200) }),

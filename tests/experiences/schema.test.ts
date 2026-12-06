@@ -17,6 +17,12 @@ describe("experience body schema", () => {
     expect(valid({ ...body, texts: [{ ...text, font: "serif", hidden: true }], reveals: [{ ...reveal, label: "Open", rotation: 15, hidden: false }] })).toBe(true);
   });
 
+  it("rejects a body without a known frame setup", () => {
+    const { setup, ...noSetup } = body;
+    expect(valid(noSetup)).toBe(false);
+    expect(valid({ ...body, setup: { ...setup, size: "30x40" } })).toBe(false);
+  });
+
   it("rejects a body that carries a code", () => {
     expect(valid({ ...body, code })).toBe(false);
   });
