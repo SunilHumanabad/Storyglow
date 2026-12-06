@@ -1,7 +1,7 @@
 # Storyglow: Database
 
 Last updated: 2026-12-06
-Status: schema in place (M3, branch `feat/m3-creator-core`)
+Status: in use (M3, branch `feat/m3-creator-core`): accounts and experiences; the viewer reads published experiences from it
 
 ## Overview
 
@@ -17,7 +17,7 @@ Connection settings: `DATABASE_URL` (`file:local.db` locally, `libsql://…` on 
 
 ## Entity relationship diagram
 
-Generate with `archify` (ERD) once the account tables exist and save it to `.claude/architecture/diagrams/`. TBD.
+Not generated yet. Generate with `archify` (ERD) and save it to `.claude/architecture/diagrams/`.
 
 ## Tables
 
@@ -39,8 +39,18 @@ Purpose: one row per experience. Visitors see the published body; the creator ed
 | `updated_at` | integer (ms) | No | now | |
 
 - **Indexes:** unique on `code`.
-- **Relations:** none yet.
-- **Constraints:** none beyond the unique code.
+- **Relations:** `owner_id` holds a `user.id` (no foreign key: the demo rows have none).
+- **Constraints:** none beyond the unique code. Writes go through `lib/experiences/store.ts`, which filters every query by the logged-in creator and checks `version` on every draft save and publish.
+
+### `user`, `session`, `account`, `verification`, `rate_limit`
+
+Purpose: creator accounts, owned by Better Auth (`lib/auth.ts`); the column names are snake_case, the Drizzle property names are the field names Better Auth expects.
+
+- `user`: `id`, `name`, `email` (unique), `email_verified`, `image`, timestamps.
+- `session`: `id`, `token` (unique), `expires_at`, `ip_address`, `user_agent`, `user_id` → `user.id` (cascade), timestamps.
+- `account`: one row per way of logging in; for email and password, `password` holds the salted scrypt hash. `user_id` → `user.id` (cascade).
+- `verification`: one-time tokens (unused until password reset exists).
+- `rate_limit`: `key` (unique), `count`, `last_request`: login and sign-up attempt counters.
 
 ## Data rules
 
@@ -54,7 +64,9 @@ Purpose: one row per experience. Visitors see the published body; the creator ed
 | Date | Migration | Change |
 |---|---|---|
 | 2026-12-06 | `0000_init` | `experiences` table |
+| 2026-12-06 | `0001_accounts` | Better Auth tables and the `rate_limit` table |
+| 2026-12-06 | `0002_demo-frames` | Inserts the two demo frames (`INSERT OR IGNORE`, never rewritten) |
 
 ## Seed and test data
 
-The two demo experiences are hand-written in `lib/experiences/demo.ts`; their shape (photo size, QR rectangle, video, text and reveal elements, all in mm on the photo's plane) is the `Experience` type in `lib/experiences/types.ts`. Tests run the real migrations on a fresh SQLite file per test file (`tests/setup-env.ts`, `tests/db/migrate.ts`).
+The two demo frames are published, unowned rows inserted by the `0002_demo-frames` migration from the bodies in `lib/experiences/demo.ts` (regenerate the SQL if those change; a test checks they match); their shape (photo size, QR rectangle, video, text and reveal elements, all in mm on the photo's plane) is the `Experience` type in `lib/experiences/types.ts`. Tests run the real migrations on a fresh SQLite file per test file (`tests/setup-env.ts`, `tests/db/migrate.ts`).

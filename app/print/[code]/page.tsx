@@ -4,9 +4,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import QRCode from "qrcode";
 import { qrBox } from "@/lib/ar/frame";
-import { allCodes, findExperience } from "@/lib/experiences";
+import { findExperience } from "@/lib/experiences";
 import { qrPayload } from "@/lib/experiences/codes";
 
 export const metadata: Metadata = { title: "Storyglow test sheet", robots: { index: false } };
@@ -15,13 +16,18 @@ const BORDER = 10; // mm of dark frame around the photo
 const mm = (n: number) => `${n}mm`;
 const printColours = { printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" } as const;
 
-export async function generateStaticParams() {
-  return allCodes().map((code) => ({ code }));
+export default function PrintPage({ params }: PageProps<"/print/[code]">) {
+  return (
+    <Suspense>
+      <PrintSheet params={params} />
+    </Suspense>
+  );
 }
 
-export default async function PrintSheet({ params }: PageProps<"/print/[code]">) {
-  const exp = findExperience((await params).code);
-  if (!exp) notFound();
+async function PrintSheet({ params }: { params: Promise<{ code: string }> }) {
+  const found = await findExperience((await params).code);
+  if (found?.state !== "published") notFound();
+  const exp = found.experience;
   const { photo, qr, quiet } = exp.frame;
   const payload = qrPayload(exp.code);
   const symbol = QRCode.create(payload, { errorCorrectionLevel: "M" });
