@@ -5,3 +5,4 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 process.env.DATABASE_URL = `file:${join(tmpdir(), `storyglow-test-${randomUUID()}.db`)}`;
+process.env.BETTER_AUTH_SECRET = "test-secret-at-least-32-characters-long";
