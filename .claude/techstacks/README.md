@@ -1,6 +1,6 @@
 # Tech stack
 
-Last updated: 2026-12-05
+Last updated: 2026-12-06
 
 Status: framework, hosting and the AR stack chosen; the rest is open. Record each choice here when it is made, with an ADR in `.claude/architecture/adr/` for the significant ones.
 
@@ -17,13 +17,14 @@ Status: framework, hosting and the AR stack chosen; the rest is open. Record eac
 | Styling | Tailwind CSS | 4.3.3 | create-next-app default | [nextjs.md](nextjs.md) (scan exclusions) |
 | Linting | ESLint with eslint-config-next | 10.16.0 / 16.5.0 | create-next-app default | |
 | UI component kit | TBD | | | |
-| Database | TBD: free tier, reachable from Vercel serverless functions | | | |
+| Database | SQLite: Turso (free) when deployed, a local file in development and tests | libSQL client 0.18.0 | Free, never sleeps, row-based limits; no disk needed on Vercel ([ADR 0006](../architecture/adr/0006-database-and-auth.md)) | [DATABASE.md](../../DATABASE.md) |
+| ORM and migrations | Drizzle ORM and drizzle-kit | 0.45.4 / 0.31.11 | Small and SQL-shaped; `npm run build` applies migrations before `next build` | `lib/db/`, `drizzle.config.ts` |
 | Auth | TBD: creator email and password login, with password reset; free | | PRD ED-6, ED-7 | |
 | Storage / media | TBD | | | |
 | AI / LLM | None: the PRD has no AI features | | | |
 | Hosting / deploy | Vercel, Hobby plan (free) | | Owner's choice ([ADR 0003](../architecture/adr/0003-host-on-vercel-hobby.md)) | |
 | Email (password resets) | TBD: free tier | | PRD ED-7 | |
-| Testing | Vitest, node environment; puppeteer-core with the machine's Chrome for the synthetic-camera check | 5.1.2 | Runs the TypeScript tracking math directly, no browser needed; `npm test` runs `tests/**/*.test.ts`, `npm run test:e2e` runs `tests/e2e/` against a production server | `vitest.config.mts`, `vitest.e2e.config.mts` |
+| Testing | Vitest, node environment; puppeteer-core with the machine's Chrome for the synthetic-camera check | 5.1.2 | Runs the TypeScript tracking math directly, no browser needed; data-layer tests run the real migrations on a fresh SQLite file per test file; `npm test` runs `tests/**/*.test.ts`, `npm run test:e2e` runs `tests/e2e/` against a production server | `vitest.config.mts`, `vitest.e2e.config.mts` |
 
 For each technology that needs more than a row, add a file in this folder (copy [_template.md](_template.md)) and link it from the table.
 

@@ -61,3 +61,4 @@ One file per significant decision in [adr/](adr/), numbered in order. Copy [adr/
 | [0003](adr/0003-host-on-vercel-hobby.md) | Host on Vercel's free Hobby plan | Accepted |
 | [0004](adr/0004-track-photo-by-qr-and-printed-edges.md) | Track the photo by its QR code and its printed edges | Accepted |
 | [0005](adr/0005-ar-libraries-and-video-anchoring.md) | AR libraries and video anchoring | Accepted |
+| [0006](adr/0006-database-and-auth.md) | SQLite on Turso through Drizzle; creator accounts | Accepted |
