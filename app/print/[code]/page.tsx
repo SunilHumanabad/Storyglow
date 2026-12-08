@@ -5,10 +5,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import QRCode from "qrcode";
 import { qrBox } from "@/lib/ar/frame";
 import { findExperience } from "@/lib/experiences";
 import { qrPayload } from "@/lib/experiences/codes";
+import { qrPath } from "@/lib/experiences/qr";
 
 export const metadata: Metadata = { title: "Storyglow test sheet", robots: { index: false } };
 
@@ -30,10 +30,7 @@ async function PrintSheet({ params }: { params: Promise<{ code: string }> }) {
   const exp = found.experience;
   const { photo, qr, quiet } = exp.frame;
   const payload = qrPayload(exp.code);
-  const symbol = QRCode.create(payload, { errorCorrectionLevel: "M" });
-  const n = symbol.modules.size;
-  let path = "";
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (symbol.modules.get(r, c)) path += `M${c} ${r}h1v1h-1z`;
+  const { d, n, version } = qrPath(exp.code);
 
   // Everything is placed on the photo's plane; shift it so the frame and the QR code both land on the sheet.
   const box = qrBox(exp.frame);
@@ -52,7 +49,7 @@ async function PrintSheet({ params }: { params: Promise<{ code: string }> }) {
         <h1 className="text-lg font-semibold">Storyglow test sheet</h1>
         <p>Print at 100% scale on A4 landscape, then scan the QR code with a phone&apos;s camera app.</p>
         <p>
-          Photo {photo.w} × {photo.h} mm, QR code {qr.size} mm (version {symbol.version}, error correction M). It opens{" "}
+          Photo {photo.w} × {photo.h} mm, QR code {qr.size} mm (version {version}, error correction M). It opens{" "}
           <Link className="break-all underline" href={`/x/${exp.code}`}>
             {payload}
           </Link>
@@ -78,7 +75,7 @@ async function PrintSheet({ params }: { params: Promise<{ code: string }> }) {
         </div>
         <div className="bg-white" style={{ ...at(box.x0, box.y0, qr.size + 2 * quiet, qr.size + 2 * quiet), padding: mm(quiet) }}>
           <svg viewBox={`0 0 ${n} ${n}`} width={mm(qr.size)} height={mm(qr.size)} shapeRendering="crispEdges" aria-label={`QR code: ${payload}`}>
-            <path d={path} fill="#000" />
+            <path d={d} fill="#000" />
           </svg>
         </div>
       </div>

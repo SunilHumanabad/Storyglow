@@ -5,8 +5,8 @@ import { signOut } from "../(auth)/actions";
 
 export default function StudioLayout({ children }: LayoutProps<"/studio">) {
   return (
-    <div className="flex flex-1 flex-col bg-neutral-950 text-white">
-      <header className="flex items-center justify-between gap-4 border-b border-white/10 px-4 py-3">
+    <div className="flex flex-1 flex-col bg-neutral-950 text-white print:bg-white">
+      <header className="flex items-center justify-between gap-4 border-b border-white/10 px-4 py-3 print:hidden">
         <Link href="/studio" className="font-semibold">
           Storyglow studio
         </Link>

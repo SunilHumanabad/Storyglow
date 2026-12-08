@@ -1,15 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { listMyExperiences, type ExperienceStatus } from "@/lib/experiences/store";
+import { listMyExperiences } from "@/lib/experiences/store";
+import { PublishSaved } from "./publish-button";
+import { STATUS } from "./status";
 
 export const metadata: Metadata = { title: "Your experiences · Storyglow" };
-
-const STATUS: Record<ExperienceStatus, string> = {
-  unpublished: "Not published",
-  published: "Published",
-  changed: "Changes not published",
-};
 
 export default function StudioPage() {
   return (
@@ -47,6 +43,10 @@ async function ExperienceList() {
             <Link href={`/studio/${e.id}/try`} className="rounded-lg border border-white/30 px-3 py-2">
               Try in AR
             </Link>
+            <Link href={`/studio/${e.id}/print`} className="rounded-lg border border-white/30 px-3 py-2">
+              QR code
+            </Link>
+            {e.status !== "published" && <PublishSaved id={e.id} version={e.version} />}
           </div>
         </li>
       ))}

@@ -18,6 +18,8 @@ export type MyExperience = {
   code: string;
   name: string;
   draft: ExperienceBody;
+  /** What visitors see, or null before the first publish. */
+  published: ExperienceBody | null;
   version: number;
   /** "changed": published, with draft edits visitors do not see yet. */
   status: ExperienceStatus;
@@ -36,6 +38,7 @@ const toMine = (r: Row): MyExperience => ({
   code: r.code,
   name: r.name,
   draft: r.draft as ExperienceBody,
+  published: r.published as ExperienceBody | null,
   version: r.version,
   status: !r.published ? "unpublished" : JSON.stringify(r.draft) === JSON.stringify(r.published) ? "published" : "changed",
   updatedAt: r.updatedAt,

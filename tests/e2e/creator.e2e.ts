@@ -26,8 +26,8 @@ async function openEditor(device?: (typeof KnownDevices)[keyof typeof KnownDevic
   await p.waitForSelector("::-p-text(The video covers the photo)", { visible: true }); // the canvas draws once it knows its size
   return p;
 }
-async function reload(p: Page) {
-  await p.reload();
+async function reload(p: Page, url?: string) {
+  await (url ? p.goto(url) : p.reload());
   await p.waitForSelector("::-p-text(The video covers the photo)", { visible: true });
 }
 const box = async (p: Page, text: string) => (await (await p.waitForSelector(`::-p-text(${text})`, { visible: true }))!.boundingBox())!;
@@ -181,6 +181,38 @@ describe("creator journey", () => {
     await p.close();
   });
 
+  it("publish: the code shows a not-ready page until the creator publishes, then the latest edit", async () => {
+    const p = await browser.newPage(); // one tab: Chrome throttles a tab in the background
+    await p.setViewport({ width: 1280, height: 900 });
+    await p.goto(`${BASE}/studio`);
+    const code = (await p.$eval("::-p-text(· code)", (e) => e.textContent!.match(/code (\w{10})/)![1]))!;
+    const visit = () => fetch(`${BASE}/x/${code}`).then((r) => r.text());
+    const before = await visit();
+    expect(before).toContain("ready yet");
+    expect(before).toMatch(/<meta name="robots" content="noindex/);
+
+    await reload(p, editorUrl);
+    await p.click("::-p-text(A much longer line of words)");
+    await retype(p, "Wording", "Published words");
+    await saved(p);
+    await p.click('::-p-aria([name="Publish"][role="button"])');
+    await p.waitForSelector("::-p-text(Open it)", { visible: true });
+    expect(await visit()).toContain("Published words");
+
+    await retype(p, "Wording", "Saved, then published from the list");
+    await saved(p);
+    await p.goto(`${BASE}/studio`, { waitUntil: "networkidle0" }); // the button works once its script has loaded
+    await (await p.waitForSelector("::-p-text(Publish saved draft)", { visible: true }))!.click();
+    await p.waitForFunction(() => document.body.textContent!.includes("Published · code"), { timeout: 20_000 });
+    expect(await visit()).toContain("Saved, then published from the list");
+
+    const png = await p.evaluate((url) => fetch(url).then((r) => [r.status, r.headers.get("content-type")]), `${editorUrl}/qr?format=png`);
+    expect(png).toEqual([200, "image/png"]);
+    await p.goto(`${editorUrl}/print`);
+    await p.waitForSelector("::-p-text(should measure 40 mm across)", { visible: true });
+    await p.close();
+  });
+
   it("try in AR: the creator gets the viewer with their draft; another creator gets not found", async () => {
     const p = await browser.newPage();
     await p.goto(`${editorUrl}/try`);
@@ -198,6 +230,7 @@ describe("creator journey", () => {
     await q.waitForSelector("::-p-text(could not be found)", { visible: true });
     await q.goto(editorUrl);
     await q.waitForSelector("::-p-text(could not be found)", { visible: true });
+    expect((await q.goto(`${editorUrl}/qr`))!.status()).toBe(404);
     await stranger.close();
   });
 });

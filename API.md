@@ -1,7 +1,7 @@
 # Storyglow: API
 
-Last updated: 2026-12-06
-Status: creator account endpoints in place (M3, branch `feat/m3-creator-core`); creator data changes go through Server Actions, not public endpoints
+Last updated: 2026-12-08
+Status: creator account endpoints and the QR download in place (M3, branch `feat/m3-creator-core`); creator data changes (saving drafts, publishing) go through Server Actions, not public endpoints
 
 ## Overview
 
@@ -26,7 +26,7 @@ The public, permanent address is the viewer page `/x/<code>` (and `/X/<CODE>`, w
 ## Conventions
 
 - Dates and times: ISO 8601, UTC.
-- Rate limits: counted per client address (`x-forwarded-for`) and stored in the `rate_limit` table. `POST /api/auth/sign-in/email`: 5 a minute. `POST /api/auth/sign-up/email`: 3 a minute. Other auth routes: Better Auth's default of 100 per 10 seconds. Over the limit: `429`. Only requests through `/api/auth` are limited, so the forms must call it (through `lib/auth-client.ts`) rather than calling Better Auth from a Server Action.
+- Rate limits: counted per client address (`x-forwarded-for`) and stored in the `rate_limit` table. `POST /api/auth/sign-in/email`: 5 a minute. `POST /api/auth/sign-up/email`: 3 a minute. Other auth routes: Better Auth's default of 100 per 10 seconds. Over the limit: `429`. A count resets only once a full minute passes after the last allowed request, so steady retries less than a minute apart stay refused. Locally every request counts against the same address. Only requests through `/api/auth` are limited, so the forms must call it (through `lib/auth-client.ts`) rather than calling Better Auth from a Server Action.
 
 ## Errors
 
@@ -73,6 +73,15 @@ Better Auth's error body: `{ "code": "<CODE>", "message": "<text>" }`.
 
 Better Auth serves its other routes under `/api/auth` as well; the app uses only the four above.
 
+### `GET /studio/<id>/qr`
+
+- **Purpose:** download the experience's QR code for printing: the symbol (30 mm) inside its white margin, 40 mm square, carrying the address in capitals (`HTTPS://STORYGLOW-ZETA.VERCEL.APP/X/<CODE>`).
+- **Auth:** session cookie; only the experience's creator.
+- **Request:** `?format=png` for a PNG at about 600 dpi whose `pHYs` chunk makes it print at 40 mm; otherwise an SVG sized `40mm`.
+- **Response:** `200`, `image/svg+xml` or `image/png`, as an attachment named `storyglow-<CODE>.svg` or `.png`.
+- **Errors:** `404` for an unknown id or another creator's experience. Without a session, a redirect to `/login`.
+- **PRD:** AR-2, AR-8.
+
 ## Webhooks and events
 
 None.
@@ -83,3 +92,4 @@ None.
 |---|---|---|
 | 2026-12-04 | File created | No |
 | 2026-12-06 | Creator account endpoints (Better Auth) | No |
+| 2026-12-08 | QR download for creators | No |

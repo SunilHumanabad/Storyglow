@@ -4,6 +4,7 @@ import { db } from "../../lib/db";
 import { experiences } from "../../lib/db/schema";
 import { findExperience } from "../../lib/experiences";
 import { demoExperiences } from "../../lib/experiences/demo";
+import { frameFromSetup } from "../../lib/experiences/frame-setup";
 import type { ExperienceBody } from "../../lib/experiences/schema";
 import { createExperience, getMyExperience, listMyExperiences, publish, saveDraft } from "../../lib/experiences/store";
 import { migrateTestDb } from "../db/migrate";
@@ -113,6 +114,19 @@ describe("experience store", () => {
     const after = await findExperience(code);
     expect(after?.state === "published" && after.experience.texts[0].text).toBe("second");
     expect((await getMyExperience(id))!.status).toBe("published");
+  });
+
+  it("Covers AE2: the same code serves a new frame setup once it is published", async () => {
+    as(A);
+    const { id, code } = await newExperience();
+    const { draft } = (await getMyExperience(id))!;
+    await publish(id, 0);
+    const moved = { size: "18x13", orientation: "portrait", qr: "beside" } as const;
+    await saveDraft(id, { ...draft, setup: moved }, 0);
+    expect((await getMyExperience(id))!.published?.setup).toEqual(setup); // the draft's setup waits for publish
+    await publish(id, 1);
+    const seen = await findExperience(code);
+    expect(seen?.state === "published" && seen.experience.frame).toEqual(frameFromSetup(moved));
   });
 
   it("finds nothing for an unknown or malformed code", async () => {

@@ -17,6 +17,6 @@ export default function EditorPage({ params }: PageProps<"/studio/[id]">) {
 async function Editor({ params }: { params: Promise<{ id: string }> }) {
   const experience = await getMyExperience((await params).id);
   if (!experience) notFound(); // also another creator's experience
-  const { id, name, draft, version, status } = experience;
-  return <SceneEditor key={id} id={id} name={name} draft={draft} version={version} status={status} />;
+  const { id, code, name, draft, version, status } = experience;
+  return <SceneEditor key={id} id={id} code={code} name={name} draft={draft} version={version} status={status} />;
 }

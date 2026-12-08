@@ -4,27 +4,35 @@
 // narrow ones), the frame and video panel, and the save state. Every edit saves itself as a draft.
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { bounds, measureText, settle, type Element, type Measure, type Typeface } from "@/lib/editor/geometry";
 import type { ExperienceBody } from "@/lib/experiences/schema";
 import type { ExperienceStatus } from "@/lib/experiences/store";
 import { FONTS, type FontId, type Reveal, type TextElement } from "@/lib/experiences/types";
+import { publishAction } from "../actions";
+import { STATUS } from "../../status";
 import { Canvas, type Selection } from "./canvas";
 import { FramePanel } from "./frame-panel";
 import { Preview } from "./preview";
 import { Properties } from "./properties";
 import { useAutosave } from "./use-autosave";
 
-type Props = { id: string; name: string; draft: ExperienceBody; version: number; status: ExperienceStatus };
+type Props = { id: string; code: string; name: string; draft: ExperienceBody; version: number; status: ExperienceStatus };
 
 const MAX = { text: 20, reveal: 10 };
 const STATUS_TEXT = { saved: "Saved", saving: "Saving…", "not-saved": "Not saved yet", conflict: "Not saved: changed on another device" };
 
-export function SceneEditor({ id, name, draft: initialDraft, version, status }: Props) {
-  const { draft, setDraft, status: saveStatus, conflict, resolveConflict, localCopy } = useAutosave(id, { draft: initialDraft, version });
+export function SceneEditor({ id, code, name, draft: initialDraft, version, status }: Props) {
+  const { draft, setDraft, status: saveStatus, conflict, resolveConflict, localCopy, flush } = useAutosave(id, { draft: initialDraft, version });
+  // The draft object visitors see, while it is the one shown; any edit makes a new object.
+  const [live, setLive] = useState<ExperienceBody | null>(status === "published" ? initialDraft : null);
+  const [publishing, setPublishing] = useState(false);
+  const [publishError, setPublishError] = useState<string | null>(null);
+  const publishState: ExperienceStatus = live === draft ? "published" : status === "unpublished" && !live ? "unpublished" : "changed";
   const [selection, setSelection] = useState<Selection | null>(null);
   const [preview, setPreview] = useState(false);
   const [typefaces, setTypefaces] = useState<Partial<Record<FontId, Typeface>>>({});
+  const canvasArea = useRef<HTMLDivElement>(null);
   const { w, h } = draft.frame.photo;
 
   useEffect(() => {
@@ -78,6 +86,8 @@ export function SceneEditor({ id, name, draft: initialDraft, version, status }: 
       setDraft({ ...draft, reveals: [...draft.reveals, element as Reveal] });
       setSelection({ kind, index: draft.reveals.length });
     }
+    // On phones the controls open as a sheet over the screen's lower half: bring the canvas up above it.
+    if (!matchMedia("(min-width: 1024px)").matches) requestAnimationFrame(() => canvasArea.current?.scrollIntoView({ block: "start" }));
   }
 
   function layer(direction: -1 | 1) {
@@ -91,6 +101,24 @@ export function SceneEditor({ id, name, draft: initialDraft, version, status }: 
     setSelection({ ...selection, index: to });
   }
 
+  /** Publishes what the editor shows: waits for its save, then publishes only that saved version. */
+  async function publishDraft() {
+    setPublishing(true);
+    setPublishError(null);
+    const shown = draft;
+    const saved = await flush();
+    const result = saved === null ? null : await publishAction(id, saved).catch(() => undefined);
+    setPublishing(false);
+    if (result?.ok) return setLive(shown);
+    setPublishError(
+      result === null
+        ? "Not published: your latest changes aren't saved yet."
+        : result?.reason === "conflict"
+          ? "Not published: this experience was changed on another device."
+          : "Not published. Check your connection and try again.",
+    );
+  }
+
   function remove() {
     if (!selection) return;
     const key = selection.kind === "text" ? "texts" : "reveals";
@@ -100,13 +128,43 @@ export function SceneEditor({ id, name, draft: initialDraft, version, status }: 
 
   const button = "rounded-lg border border-white/30 px-3 py-2 text-sm disabled:opacity-50";
   return (
-    <div className="flex flex-1 flex-col gap-4 p-4 lg:flex-row">
+    <div className={`flex flex-1 flex-col gap-4 p-4 lg:flex-row ${selected ? "max-lg:pb-[55vh]" : ""}`}>
       <div className="min-w-0 flex-1 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="font-semibold">{name}</h1>
           <p className="text-sm text-neutral-300" aria-live="polite">
             {STATUS_TEXT[saveStatus]}
           </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <button
+            type="button"
+            className="rounded-lg bg-white px-4 py-2 font-semibold text-black disabled:opacity-50"
+            disabled={publishing || saveStatus !== "saved" || publishState === "published"}
+            onClick={publishDraft}
+          >
+            {publishing ? "Publishing…" : "Publish"}
+          </button>
+          <p role="status">
+            {STATUS[publishState]}
+            {publishState === "published" && (
+              <>
+                {" · "}
+                <Link className="underline" href={`/x/${code}`}>
+                  Open it
+                </Link>
+                {" · "}
+                <Link className="underline" href={`/studio/${id}/print`}>
+                  Print the QR code
+                </Link>
+              </>
+            )}
+          </p>
+          {publishError && (
+            <p role="alert" className="w-full text-red-300">
+              {publishError}
+            </p>
+          )}
         </div>
         {conflict && (
           <div role="alert" className="space-y-2 rounded-lg bg-amber-500/15 p-3 text-sm text-amber-100">
@@ -147,11 +205,13 @@ export function SceneEditor({ id, name, draft: initialDraft, version, status }: 
             Try in AR
           </Link>
         </div>
-        {preview ? (
-          <Preview draft={draft} typefaces={typefaces} />
-        ) : (
-          <Canvas draft={draft} selection={selection} measure={measure} onSelect={setSelection} onChange={commit} />
-        )}
+        <div ref={canvasArea}>
+          {preview ? (
+            <Preview draft={draft} typefaces={typefaces} />
+          ) : (
+            <Canvas draft={draft} selection={selection} measure={measure} onSelect={setSelection} onChange={commit} />
+          )}
+        </div>
         <p className="text-sm text-neutral-300">
           {preview
             ? "The scene as a visitor sees it, at an angle. Try in AR shows this draft on your printed frame."
@@ -164,7 +224,7 @@ export function SceneEditor({ id, name, draft: initialDraft, version, status }: 
             <Properties element={selected} onChange={(e) => commit(selection, e)} onLayer={layer} onDelete={remove} onClose={() => setSelection(null)} />
           </div>
         ) : (
-          <FramePanel draft={draft} status={status} measure={measure} onChange={setDraft} />
+          <FramePanel draft={draft} status={publishState} measure={measure} onChange={setDraft} />
         )}
       </aside>
     </div>
