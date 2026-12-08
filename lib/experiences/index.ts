@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "../db";
 import { experiences } from "../db/schema";
 import { normalizeCode } from "./codes";
-import type { ExperienceBody } from "./schema";
+import { toViewer, type ExperienceBody } from "./schema";
 import type { Experience } from "./types";
 
 export type Lookup = { state: "published"; experience: Experience } | { state: "unpublished" } | null;
@@ -21,6 +21,5 @@ export async function findExperience(code: string): Promise<Lookup> {
     .where(eq(experiences.code, canonical));
   if (!row) return null;
   if (!row.published) return { state: "unpublished" };
-  const { frame, video, texts, reveals } = row.published as ExperienceBody; // not the setup: the viewer needs only its geometry
-  return { state: "published", experience: { code: row.code, frame, video, texts, reveals } };
+  return { state: "published", experience: toViewer(row.code, row.published as ExperienceBody) };
 }

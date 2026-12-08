@@ -2,7 +2,7 @@
 
 // The scene in 3D, tilted as a visitor might hold their phone: the same 3D text the viewer builds, the video's
 // thumbnail on the photo, and the tap boxes' outlines. One WebGL renderer for the preview's life; the scene's contents
-// are rebuilt whenever the draft changes.
+// are rebuilt whenever the draft changes; the video's thumbnail only when the video does.
 
 import { useEffect, useRef, useState } from "react";
 import type { Typeface } from "@/lib/editor/geometry";
@@ -26,6 +26,8 @@ type Stage = {
 export function Preview({ draft, typefaces }: { draft: ExperienceBody; typefaces: Partial<Record<FontId, Typeface>> }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [stage, setStage] = useState<Stage | null>(null);
+  const [thumb, setThumb] = useState<{ id: string; texture: InstanceType<Three["Texture"]> } | null>(null);
+  const youtubeId = draft.video.youtubeId;
 
   useEffect(() => {
     let stopped = false;
@@ -62,18 +64,33 @@ export function Preview({ draft, typefaces }: { draft: ExperienceBody; typefaces
     };
   }, []);
 
+  // The video's thumbnail for the photo, fetched once per video rather than on every edit.
+  useEffect(() => {
+    if (!stage) return;
+    let stopped = false;
+    let loaded: InstanceType<Three["Texture"]> | undefined;
+    new stage.THREE.TextureLoader().setCrossOrigin("anonymous").load(`https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`, (texture) => {
+      if (stopped) return texture.dispose();
+      texture.colorSpace = stage.THREE.SRGBColorSpace;
+      loaded = texture;
+      setThumb({ id: youtubeId, texture });
+    });
+    return () => {
+      stopped = true;
+      loaded?.dispose();
+    };
+  }, [stage, youtubeId]);
+
   useEffect(() => {
     if (!stage) return;
     const { THREE, renderer, scene, camera, plane, parse, textMeshes } = stage;
     const { w, h } = draft.frame.photo;
-    let stopped = false;
     const owned: { dispose: () => void }[] = [];
     const add = (m: InstanceType<Three["Mesh"]> | InstanceType<Three["LineLoop"]>) => {
       plane.add(m);
       owned.push(m.geometry, m.material as { dispose: () => void });
       return m;
     };
-    const render = () => !stopped && renderer.render(scene, camera);
 
     // Plane millimetres (x right, y down, z into the paper) to the camera's space: the photo's centre ahead, tilted.
     const distance = (1.2 * h) / Math.tan((FOV_DEG * Math.PI) / 360) + 0.6 * w;
@@ -83,19 +100,10 @@ export function Preview({ draft, typefaces }: { draft: ExperienceBody; typefaces
       .multiply(new THREE.Matrix4().makeRotationX(Math.PI))
       .multiply(new THREE.Matrix4().makeTranslation(-w / 2, -h / 2, 0));
 
-    const photoMaterial = new THREE.MeshBasicMaterial({ color: 0x555555, side: THREE.DoubleSide });
-    const photo = add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), photoMaterial));
+    const map = thumb?.id === draft.video.youtubeId ? thumb.texture : null; // grey until this video's thumbnail arrives
+    const photo = add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, color: map ? 0xffffff : 0x555555, side: THREE.DoubleSide })));
     photo.position.set(w / 2, h / 2, 0);
     photo.rotation.x = Math.PI; // the plane's y runs down the photo
-    new THREE.TextureLoader().setCrossOrigin("anonymous").load(`https://i.ytimg.com/vi/${draft.video.youtubeId}/hqdefault.jpg`, (texture) => {
-      owned.push(texture);
-      if (stopped) return texture.dispose();
-      texture.colorSpace = THREE.SRGBColorSpace;
-      photoMaterial.map = texture;
-      photoMaterial.color.set(0xffffff);
-      photoMaterial.needsUpdate = true;
-      render();
-    });
 
     const fonts = Object.fromEntries(Object.entries(typefaces).map(([id, face]) => [id, parse(face)]));
     for (const mesh of textMeshes(draft.texts.filter((t) => fonts[t.font ?? "sans"]), fonts)) add(mesh);
@@ -110,13 +118,12 @@ export function Preview({ draft, typefaces }: { draft: ExperienceBody; typefaces
       ].map(([sx, sy]) => new THREE.Vector3((sx * r.trigger.w) / 2, (sy * r.trigger.h) / 2, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), turn).add(centre));
       add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(corners), new THREE.LineBasicMaterial({ color: 0xffffff })));
     }
-    render();
+    renderer.render(scene, camera);
     return () => {
-      stopped = true;
       plane.clear();
       for (const o of owned) o.dispose();
     };
-  }, [stage, draft, typefaces]);
+  }, [stage, draft, typefaces, thumb]);
 
   return <canvas ref={canvas} className="aspect-[4/3] w-full rounded-lg bg-neutral-900" aria-label="3D preview of the scene" />;
 }

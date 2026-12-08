@@ -12,6 +12,18 @@ export const FONTS = {
 } as const;
 export type FontId = keyof typeof FONTS;
 
+/** Bounds the schema enforces and the editor's controls offer. */
+export const LIMITS = {
+  texts: 20,
+  reveals: 10,
+  wording: 80,
+  label: 24,
+  message: 280,
+  textSize: [1, 100],
+  depth: [0, 50],
+  degrees: 360,
+} as const;
+
 /** Extruded 3D text standing just off the paper. */
 export type TextElement = {
   text: string;

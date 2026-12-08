@@ -4,7 +4,7 @@
 // hiding and deleting.
 
 import { isReveal, type Element } from "@/lib/editor/geometry";
-import type { Reveal, TextElement } from "@/lib/experiences/types";
+import { LIMITS, type Reveal, type TextElement } from "@/lib/experiences/types";
 
 type Props = {
   element: Element;
@@ -47,7 +47,7 @@ export function Properties({ element, onChange, onLayer, onDelete, onClose }: Pr
         </button>
       </div>
       {isReveal(element) ? <RevealFields reveal={element} onChange={onChange} /> : <TextFields text={element} onChange={onChange} />}
-      <NumberField label="Rotation (degrees)" value={element.rotation ?? 0} min={-360} max={360} onChange={(rotation) => onChange({ ...element, rotation })} />
+      <NumberField label="Rotation (degrees)" value={element.rotation ?? 0} min={-LIMITS.degrees} max={LIMITS.degrees} onChange={(rotation) => onChange({ ...element, rotation })} />
       <div className="flex flex-wrap gap-2">
         <button type="button" className={button} onClick={() => onLayer(1)}>
           Bring forward
@@ -72,7 +72,7 @@ function TextFields({ text, onChange }: { text: TextElement; onChange: (t: TextE
     <>
       <label className="block space-y-1">
         <span className="text-sm text-neutral-300">Wording</span>
-        <input className={field} value={text.text} maxLength={80} onChange={(e) => e.target.value && onChange({ ...text, text: e.target.value })} />
+        <input className={field} value={text.text} maxLength={LIMITS.wording} onChange={(e) => e.target.value && onChange({ ...text, text: e.target.value })} />
       </label>
       <div className="grid grid-cols-2 gap-3">
         <label className="block space-y-1">
@@ -86,8 +86,8 @@ function TextFields({ text, onChange }: { text: TextElement; onChange: (t: TextE
           <span className="text-sm text-neutral-300">Colour</span>
           <input type="color" className="h-10 w-full rounded-lg border border-white/20 bg-neutral-900" value={text.color} onChange={(e) => onChange({ ...text, color: e.target.value })} />
         </label>
-        <NumberField label="Size (mm)" value={text.size} min={1} max={100} onChange={(size) => onChange({ ...text, size })} />
-        <NumberField label="Depth (mm)" value={text.depth} min={0} max={50} onChange={(depth) => onChange({ ...text, depth })} />
+        <NumberField label="Size (mm)" value={text.size} min={LIMITS.textSize[0]} max={LIMITS.textSize[1]} onChange={(size) => onChange({ ...text, size })} />
+        <NumberField label="Depth (mm)" value={text.depth} min={LIMITS.depth[0]} max={LIMITS.depth[1]} onChange={(depth) => onChange({ ...text, depth })} />
       </div>
       <label className="block space-y-1">
         <span className="text-sm text-neutral-300">Alignment</span>
@@ -106,11 +106,11 @@ function RevealFields({ reveal, onChange }: { reveal: Reveal; onChange: (r: Reve
     <>
       <label className="block space-y-1">
         <span className="text-sm text-neutral-300">Label (before it is tapped)</span>
-        <input className={field} value={reveal.label ?? "Tap"} maxLength={24} onChange={(e) => onChange({ ...reveal, label: e.target.value || undefined })} />
+        <input className={field} value={reveal.label ?? "Tap"} maxLength={LIMITS.label} onChange={(e) => onChange({ ...reveal, label: e.target.value || undefined })} />
       </label>
       <label className="block space-y-1">
         <span className="text-sm text-neutral-300">Hidden message</span>
-        <textarea className={field} rows={3} value={reveal.message} maxLength={280} onChange={(e) => e.target.value && onChange({ ...reveal, message: e.target.value })} />
+        <textarea className={field} rows={3} value={reveal.message} maxLength={LIMITS.message} onChange={(e) => e.target.value && onChange({ ...reveal, message: e.target.value })} />
       </label>
     </>
   );

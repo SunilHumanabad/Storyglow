@@ -85,7 +85,7 @@ export function ArStage({ experience, debug, onFallback }: Props) {
         setZoomRange(z);
       }
 
-      const fontIds = [...new Set(experience.texts.filter((t) => !t.hidden).map((t) => t.font ?? "sans"))]; // only the fonts in use
+      const fontIds = [...new Set(experience.texts.filter((t) => !t.hidden).map((t) => t.font ?? "sans"))];
       const [{ default: jsQR }, THREE, { FontLoader }, { textMeshes }, ...fontData] = await Promise.all([
         import("jsqr"),
         import("three"),
@@ -215,7 +215,7 @@ export function ArStage({ experience, debug, onFallback }: Props) {
           // However far away the photo is, keep each reveal tappable and its message readable.
           experience.reveals.forEach(({ trigger: r, rotation = 0 }, i) => {
             const el = revealRefs.current[i];
-            if (!el) return; // hidden
+            if (!el) return;
             const a = apply(Hs, { x: r.x, y: r.y });
             const b = apply(Hs, { x: r.x + r.w, y: r.y });
             const c = apply(Hs, { x: r.x, y: r.y + r.h });

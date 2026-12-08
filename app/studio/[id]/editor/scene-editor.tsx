@@ -5,10 +5,11 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { SaveStatus } from "@/lib/editor/autosave";
 import { bounds, measureText, settle, type Element, type Measure, type Typeface } from "@/lib/editor/geometry";
 import type { ExperienceBody } from "@/lib/experiences/schema";
 import type { ExperienceStatus } from "@/lib/experiences/store";
-import { FONTS, type FontId, type Reveal, type TextElement } from "@/lib/experiences/types";
+import { FONTS, LIMITS, type FontId, type Reveal, type TextElement } from "@/lib/experiences/types";
 import { publishAction } from "../actions";
 import { STATUS } from "../../status";
 import { Canvas, type Selection } from "./canvas";
@@ -19,8 +20,7 @@ import { useAutosave } from "./use-autosave";
 
 type Props = { id: string; code: string; name: string; draft: ExperienceBody; version: number; status: ExperienceStatus };
 
-const MAX = { text: 20, reveal: 10 };
-const STATUS_TEXT = { saved: "Saved", saving: "Saving…", "not-saved": "Not saved yet", conflict: "Not saved: changed on another device" };
+const STATUS_TEXT: Record<SaveStatus, string> = { saved: "Saved", saving: "Saving…", "not-saved": "Not saved yet", conflict: "Not saved: changed on another device" };
 
 export function SceneEditor({ id, code, name, draft: initialDraft, version, status }: Props) {
   const { draft, setDraft, status: saveStatus, conflict, resolveConflict, localCopy, flush } = useAutosave(id, { draft: initialDraft, version });
@@ -192,10 +192,10 @@ export function SceneEditor({ id, code, name, draft: initialDraft, version, stat
           </p>
         )}
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={button} disabled={draft.texts.length >= MAX.text} onClick={() => add("text")}>
+          <button type="button" className={button} disabled={draft.texts.length >= LIMITS.texts} onClick={() => add("text")}>
             Add text
           </button>
-          <button type="button" className={button} disabled={draft.reveals.length >= MAX.reveal} onClick={() => add("reveal")}>
+          <button type="button" className={button} disabled={draft.reveals.length >= LIMITS.reveals} onClick={() => add("reveal")}>
             Add tap box
           </button>
           <button type="button" className={button} aria-pressed={preview} onClick={() => setPreview(!preview)}>

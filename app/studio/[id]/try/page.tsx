@@ -4,6 +4,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { toViewer } from "@/lib/experiences/schema";
 import { getMyExperience } from "@/lib/experiences/store";
 import { Viewer } from "../../../x/[code]/viewer";
 
@@ -20,6 +21,5 @@ export default function TryPage({ params }: PageProps<"/studio/[id]/try">) {
 async function TryDraft({ params }: { params: Promise<{ id: string }> }) {
   const experience = await getMyExperience((await params).id);
   if (!experience) notFound();
-  const { frame, video, texts, reveals } = experience.draft;
-  return <Viewer key={experience.version} experience={{ code: experience.code, frame, video, texts, reveals }} />;
+  return <Viewer key={experience.version} experience={toViewer(experience.code, experience.draft)} />;
 }

@@ -111,7 +111,7 @@ export function snapMove(e: Element, measure: Measure, photo: Size, others: Elem
 }
 
 /** Moves an element that covers any of the photo the shortest way off it: the video would hide it there. */
-export function keepOffPhoto(e: Element, photo: Size, measure: Measure): Element {
+function keepOffPhoto(e: Element, photo: Size, measure: Measure): Element {
   const b = bounds(e, measure);
   if (!(b.x < photo.w && b.x + b.w > 0 && b.y < photo.h && b.y + b.h > 0)) return e;
   const moves = [
@@ -125,7 +125,7 @@ export function keepOffPhoto(e: Element, photo: Size, measure: Measure): Element
 }
 
 /** Keeps an element within half the photo's width and height of it, so the camera shows both at once. */
-export function clampToSafe(e: Element, photo: Size, measure: Measure): Element {
+function clampToSafe(e: Element, photo: Size, measure: Measure): Element {
   const b = bounds(e, measure);
   const fit = (lo: number, len: number, min: number, max: number) => (lo < min ? min - lo : lo + len > max ? max - (lo + len) : 0);
   return moveBy(e, fit(b.x, b.w, -photo.w / 2, photo.w * 1.5), fit(b.y, b.h, -photo.h / 2, photo.h * 1.5));

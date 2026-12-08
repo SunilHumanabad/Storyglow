@@ -7,6 +7,14 @@ import { authClient } from "@/lib/auth-client";
 
 type Props = { mode: "login" | "signup" };
 
+function errorText(error: { status: number; code?: string }, signup: boolean) {
+  if (error.status === 429) return "Too many attempts. Wait a minute and try again.";
+  if (error.code?.startsWith("USER_ALREADY_EXISTS")) return "An account with this email already exists. Log in instead.";
+  if (error.code === "PASSWORD_TOO_SHORT") return "Use a password of at least 8 characters.";
+  if (!signup && error.status === 401) return "That email and password don't match an account.";
+  return "Something went wrong. Try again.";
+}
+
 /** The login and sign-up forms. They post through the auth client, so every attempt is rate-limited. */
 export function AuthForm({ mode }: Props) {
   const router = useRouter();
@@ -24,17 +32,7 @@ export function AuthForm({ mode }: Props) {
       : await authClient.signIn.email({ email, password });
     setBusy(false);
     if (!error) return router.push("/studio");
-    setError(
-      error.status === 429
-        ? "Too many attempts. Wait a minute and try again."
-        : error.code?.startsWith("USER_ALREADY_EXISTS")
-          ? "An account with this email already exists. Log in instead."
-          : error.code === "PASSWORD_TOO_SHORT"
-            ? "Use a password of at least 8 characters."
-            : !signup && error.status === 401
-              ? "That email and password don't match an account."
-              : "Something went wrong. Try again.",
-    );
+    setError(errorText(error, signup));
   }
 
   const field = "w-full rounded-lg border border-white/20 bg-neutral-900 px-3 py-3 text-white";
