@@ -23,11 +23,12 @@ async function openEditor(device?: (typeof KnownDevices)[keyof typeof KnownDevic
   else await p.setViewport({ width: 1280, height: 900 });
   await p.goto(editorUrl);
   await p.waitForSelector("::-p-text(Add text)", { visible: true }); // streamed content arrives hidden, then shows
+  await p.waitForSelector("::-p-text(The video covers the photo)", { visible: true }); // the canvas draws once it knows its size
   return p;
 }
 async function reload(p: Page) {
   await p.reload();
-  await p.waitForSelector("::-p-text(Add text)", { visible: true });
+  await p.waitForSelector("::-p-text(The video covers the photo)", { visible: true });
 }
 const box = async (p: Page, text: string) => (await (await p.waitForSelector(`::-p-text(${text})`, { visible: true }))!.boundingBox())!;
 const field = (p: Page, label: string) => p.waitForSelector(`::-p-xpath(//label[span[starts-with(text(), '${label}')]]/*[self::input or self::textarea])`, { visible: true }) as Promise<ElementHandle<HTMLInputElement>>;
@@ -43,7 +44,7 @@ const overlaps = (a: { x: number; y: number; width: number; height: number }, b:
 beforeAll(async () => {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: true });
   const p = await browser.newPage();
-  await p.goto(`${BASE}/signup`);
+  await p.goto(`${BASE}/signup`, { waitUntil: "networkidle0" }); // the form works once its script has loaded
   await p.type("input[name=name]", "Asha");
   await p.type("input[name=email]", `creator-${Date.now()}@example.com`);
   await p.type("input[name=password]", "correct horse battery");
@@ -164,5 +165,39 @@ describe("creator journey", () => {
     await p.waitForSelector("::-p-text(Add text)");
     expect(await p.$("::-p-text(written offline)")).toBeNull();
     await p.close();
+  });
+  it("preview: the 3D scene follows an edit within a second", async () => {
+    const p = await openEditor();
+    await p.click("::-p-text(Add text)");
+    await saved(p);
+    await p.click("::-p-text(Preview in 3D)");
+    const view = (await p.waitForSelector("canvas[aria-label='3D preview of the scene']", { visible: true }))!;
+    await new Promise((r) => setTimeout(r, 1500)); // fonts and the thumbnail arrive
+    const before = Buffer.from(await view.screenshot());
+    await retype(p, "Wording", "A much longer line of words");
+    await new Promise((r) => setTimeout(r, 1000));
+    const after = Buffer.from(await view.screenshot());
+    expect(after.equals(before)).toBe(false);
+    await p.close();
+  });
+
+  it("try in AR: the creator gets the viewer with their draft; another creator gets not found", async () => {
+    const p = await browser.newPage();
+    await p.goto(`${editorUrl}/try`);
+    await p.waitForSelector("::-p-text(This frame holds a memory)", { visible: true });
+    await p.close();
+
+    const stranger = await browser.createBrowserContext();
+    const q = await stranger.newPage();
+    await q.goto(`${BASE}/signup`, { waitUntil: "networkidle0" }); // the form works once its script has loaded
+    await q.type("input[name=name]", "Stranger");
+    await q.type("input[name=email]", `stranger-${Date.now()}@example.com`);
+    await q.type("input[name=password]", "correct horse battery");
+    await Promise.all([q.waitForNavigation(), q.click("button")]);
+    await q.goto(`${editorUrl}/try`);
+    await q.waitForSelector("::-p-text(could not be found)", { visible: true });
+    await q.goto(editorUrl);
+    await q.waitForSelector("::-p-text(could not be found)", { visible: true });
+    await stranger.close();
   });
 });

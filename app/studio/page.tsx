@@ -40,9 +40,14 @@ async function ExperienceList() {
               {STATUS[e.status]} · code {e.code}
             </p>
           </div>
-          <Link href={`/studio/${e.id}`} className="rounded-lg border border-white/30 px-3 py-2 text-sm">
-            Edit
-          </Link>
+          <div className="flex flex-wrap gap-2 text-sm">
+            <Link href={`/studio/${e.id}`} className="rounded-lg border border-white/30 px-3 py-2">
+              Edit
+            </Link>
+            <Link href={`/studio/${e.id}/try`} className="rounded-lg border border-white/30 px-3 py-2">
+              Try in AR
+            </Link>
+          </div>
         </li>
       ))}
     </ul>

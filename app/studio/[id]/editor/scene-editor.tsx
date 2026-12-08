@@ -3,6 +3,7 @@
 // The scene editor: the canvas, the selected element's controls (beside the canvas on wide screens, a bottom sheet on
 // narrow ones), the frame and video panel, and the save state. Every edit saves itself as a draft.
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { bounds, measureText, settle, type Element, type Measure, type Typeface } from "@/lib/editor/geometry";
 import type { ExperienceBody } from "@/lib/experiences/schema";
@@ -10,6 +11,7 @@ import type { ExperienceStatus } from "@/lib/experiences/store";
 import { FONTS, type FontId, type Reveal, type TextElement } from "@/lib/experiences/types";
 import { Canvas, type Selection } from "./canvas";
 import { FramePanel } from "./frame-panel";
+import { Preview } from "./preview";
 import { Properties } from "./properties";
 import { useAutosave } from "./use-autosave";
 
@@ -21,6 +23,7 @@ const STATUS_TEXT = { saved: "Saved", saving: "Saving…", "not-saved": "Not sav
 export function SceneEditor({ id, name, draft: initialDraft, version, status }: Props) {
   const { draft, setDraft, status: saveStatus, conflict, resolveConflict, localCopy } = useAutosave(id, { draft: initialDraft, version });
   const [selection, setSelection] = useState<Selection | null>(null);
+  const [preview, setPreview] = useState(false);
   const [typefaces, setTypefaces] = useState<Partial<Record<FontId, Typeface>>>({});
   const { w, h } = draft.frame.photo;
 
@@ -137,10 +140,22 @@ export function SceneEditor({ id, name, draft: initialDraft, version, status }: 
           <button type="button" className={button} disabled={draft.reveals.length >= MAX.reveal} onClick={() => add("reveal")}>
             Add tap box
           </button>
+          <button type="button" className={button} aria-pressed={preview} onClick={() => setPreview(!preview)}>
+            {preview ? "Back to editing" : "Preview in 3D"}
+          </button>
+          <Link href={`/studio/${id}/try`} className={button}>
+            Try in AR
+          </Link>
         </div>
-        <Canvas draft={draft} selection={selection} measure={measure} onSelect={setSelection} onChange={commit} />
+        {preview ? (
+          <Preview draft={draft} typefaces={typefaces} />
+        ) : (
+          <Canvas draft={draft} selection={selection} measure={measure} onSelect={setSelection} onChange={commit} />
+        )}
         <p className="text-sm text-neutral-300">
-          Drag text and tap boxes around the photo. They can&apos;t sit on the photo: the video covers it.
+          {preview
+            ? "The scene as a visitor sees it, at an angle. Try in AR shows this draft on your printed frame."
+            : "Drag text and tap boxes around the photo. They can't sit on the photo: the video covers it."}
         </p>
       </div>
       <aside className="space-y-6 lg:w-80">
