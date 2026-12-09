@@ -1,20 +1,23 @@
 import QRCode from "qrcode";
 import { describe, expect, it } from "vitest";
-import { experienceUrl, normalizeCode, qrPayload } from "../../lib/experiences/codes";
-import { allCodes, findExperience } from "../../lib/experiences";
+import { experienceUrl, generateCode, normalizeCode, qrPayload } from "../../lib/experiences/codes";
 
-const [code] = allCodes();
+const code = "511F16RNHD";
 
 describe("experience codes", () => {
-  it("finds the same experience whatever the letter case", () => {
-    expect(findExperience(code)).toBeDefined();
-    expect(findExperience(code.toLowerCase())).toBe(findExperience(code));
+  it("reads a code whatever the letter case", () => {
+    expect(normalizeCode(code.toLowerCase())).toBe(code);
+  });
+
+  it("generates valid codes that do not repeat", () => {
+    const codes = Array.from({ length: 1000 }, generateCode);
+    for (const c of codes) expect(normalizeCode(c), c).toBe(c);
+    expect(new Set(codes).size).toBe(codes.length);
   });
 
   it("rejects excluded letters, the wrong length and other characters", () => {
     for (const bad of ["511F16RNHI", "511F16RNHL", "511F16RNHO", "511F16RNHU", "511F16RNH", "511F16RNHDD", "511F16RNH-", "511F16RNH ", ""]) {
       expect(normalizeCode(bad), bad).toBeNull();
-      expect(findExperience(bad), bad).toBeUndefined();
     }
   });
 

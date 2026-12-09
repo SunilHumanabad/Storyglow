@@ -4,14 +4,15 @@
 import { Mesh, MeshStandardMaterial } from "three";
 import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
 import type { Font } from "three/addons/loaders/FontLoader.js";
-import type { TextElement } from "../experiences/types";
+import type { FontId, TextElement } from "../experiences/types";
 
 const LIFT_MM = 4; // the letters stand this far off the paper, towards the viewer
 
-export function textMeshes(texts: TextElement[], font: Font): Mesh<TextGeometry, MeshStandardMaterial>[] {
-  return texts.map((t) => {
+/** One mesh per visible text element; `fonts` must hold every font those elements use. */
+export function textMeshes(texts: TextElement[], fonts: Partial<Record<FontId, Font>>): Mesh<TextGeometry, MeshStandardMaterial>[] {
+  return texts.filter((t) => !t.hidden).map((t) => {
     const geo = new TextGeometry(t.text, {
-      font,
+      font: fonts[t.font ?? "sans"]!,
       size: t.size,
       depth: t.depth,
       curveSegments: 6,

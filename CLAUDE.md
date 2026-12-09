@@ -2,13 +2,13 @@
 
 Storyglow turns printed photo frames into interactive AR memories: a creator links a YouTube video, 3D text and interactions to a frame through a QR code, and viewers open it in their phone's browser with the frame as the AR anchor. Creators never upload a photo.
 
-Status: PRD v0.8. One release (1.0) once everything is built. Next.js 16 app at the repo root; hosted on Vercel Hobby (free) at https://storyglow-zeta.vercel.app. Creators log in with email and password; viewers never log in. M1 spike done: the QR code locates the photo once, the photo's printed edges track it, and the YouTube video stays on the photo (ADR 0004, 0005). M2, the viewer core, is built on branch `feat/m2-viewer-core` and waits for the owner's phone check: QR codes open `/x/<code>` (`app/x/`), tracking lives in `lib/ar/`, experiences come from `lib/experiences/` (two demos, test sheets at `/print/<code>`). See [PLAN.md](PLAN.md).
+Status: PRD v0.8. One release (1.0) once everything is built. Next.js 16 app at the repo root; hosted on Vercel Hobby (free) at https://storyglow-zeta.vercel.app. Creators log in with email and password; viewers never log in. M1 spike done: the QR code locates the photo once, the photo's printed edges track it, and the YouTube video stays on the photo (ADR 0004, 0005). M2, the viewer core, is built on branch `feat/m2-viewer-core` and waits for the owner's phone check: QR codes open `/x/<code>` (`app/x/`), tracking lives in `lib/ar/`. M3, the creator core, is built on branch `feat/m3-creator-core` (on top of M2) and waits for the Turso databases and the owner's check: SQLite through Drizzle (`lib/db/`), Better Auth accounts (`lib/auth.ts`), the studio at `/studio` (`app/studio/`, editor logic in `lib/editor/`), experiences stored as draft and published versions (`lib/experiences/store.ts`; two demos with test sheets at `/print/<code>`). Password reset waits for an email service. See [PLAN.md](PLAN.md).
 
 ## App code
 
 - Next.js 16.5 App Router, React 19, TypeScript, Tailwind CSS 4, ESLint. Routes live in `app/`, static files in `public/`.
 - `npm run dev`, `npm run build`, `npm run lint`, `npm test` (unit tests). Run build, lint and tests before calling app work done.
-- `npm run test:e2e`: the synthetic-camera check of the viewer in headless Chrome. It needs `npm run build && npx next start -p 3124` running; run it after changing `lib/ar/` or `app/x/`.
+- `npm run test:e2e`: the synthetic-camera check of the viewer and the creator's journey in headless Chrome. It needs a production server on a fresh database: `rm -f e2e.db* && export DATABASE_URL=file:e2e.db && npm run build && npx next start -p 3124`. Run it after changing `lib/ar/`, `app/x/`, `app/studio/` or `lib/editor/`.
 - Next.js 16 differs from your training data: read the matching guide in `node_modules/next/dist/docs/` before writing Next.js code. Notes and gotchas: `.claude/techstacks/nextjs.md`.
 
 ## Ground rules

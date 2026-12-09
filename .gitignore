@@ -51,3 +51,6 @@ next-env.d.ts
 # Tool caches
 graphify-out/cache/
 .impeccable/hook.cache.json
+
+# local SQLite database files
+/*.db*

@@ -1,10 +1,16 @@
 // Experience codes and addresses. Printed frames carry these addresses for good:
 // never change the alphabet, the code length or the /x/ path.
 
-/** 10 characters of Crockford base32 (digits and capitals without I, L, O or U). */
-const CODE = /^[0-9A-HJKMNP-TV-Z]{10}$/;
+/** Crockford base32: digits and capitals without I, L, O or U. */
+const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+const CODE = new RegExp(`^[${ALPHABET}]{10}$`);
 
 const SITE = "https://storyglow-zeta.vercel.app";
+
+/** A new random code: 10 characters, 50 bits, from the platform's cryptographic random source. */
+export function generateCode(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => ALPHABET[b & 31]).join("");
+}
 
 /** The code in its canonical uppercase form, or null if `input` is not a valid code. Letter case is ignored. */
 export function normalizeCode(input: string): string | null {
