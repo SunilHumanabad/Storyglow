@@ -1,6 +1,6 @@
 # Storyglow: API
 
-Last updated: 2026-12-08
+Last updated: 2026-12-09
 Status: creator account endpoints and the QR download in place (M3, branch `feat/m3-creator-core`); creator data changes (saving drafts, publishing) go through Server Actions, not public endpoints
 
 ## Overview
@@ -21,7 +21,7 @@ The public, permanent address is the viewer page `/x/<code>` (and `/X/<CODE>`, w
 - A successful login sets the HTTP-only cookie `better-auth.session_token` (prefixed `__Secure-` over HTTPS). Sessions last 7 days and are stored in the `session` table.
 - Viewers never log in.
 - Server code reads the logged-in creator with `getCurrentUser()` (`lib/session.ts`). `proxy.ts` only redirects requests for `/studio` without a session cookie to `/login`; every page and Server Action checks the session itself.
-- Better Auth accepts requests only on this app's own hosts (`storyglow-zeta.vercel.app`, `storyglow-*.vercel.app`, `localhost:*`) and checks the `Origin` of state-changing requests.
+- Better Auth accepts requests, origins and redirect targets only from this app's own hosts: `storyglow-zeta.vercel.app`, the running deployment's own Vercel addresses (`VERCEL_URL` and `VERCEL_BRANCH_URL`, which Vercel sets when system environment variables are exposed, its default), and `localhost:*` off Vercel. No `storyglow-*` wildcard, because anyone can name a Vercel project that. It checks the `Origin` of state-changing requests in every environment, tests included.
 
 ## Conventions
 
@@ -93,3 +93,4 @@ None.
 | 2026-12-04 | File created | No |
 | 2026-12-06 | Creator account endpoints (Better Auth) | No |
 | 2026-12-08 | QR download for creators | No |
+| 2026-12-09 | Auth trusts only this deployment's own hosts, not any `storyglow-*.vercel.app` | No |

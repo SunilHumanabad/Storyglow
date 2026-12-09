@@ -96,6 +96,32 @@ describe("autosave", () => {
     expect(calls[1].version).toBe(5);
   });
 
+  it("stops retrying a draft the server refuses outright, and saves the next edit", async () => {
+    const { save, calls } = fakeSave();
+    const saver = createAutosaver(save, 0, (s) => states.push(s), delays);
+    saver.edit(body(1));
+    await vi.advanceTimersByTimeAsync(100);
+    calls[0].resolve({ ok: false, reason: "invalid" });
+    await settle();
+    expect(last().status).toBe("refused");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(save).toHaveBeenCalledTimes(1);
+    saver.edit(body(2));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(calls[1]).toMatchObject({ draft: body(2), version: 0 });
+  });
+
+  it("saves an edit made while a refused save was in flight", async () => {
+    const { save, calls } = fakeSave();
+    const saver = createAutosaver(save, 0, (s) => states.push(s), delays);
+    saver.edit(body(1));
+    await vi.advanceTimersByTimeAsync(100);
+    saver.edit(body(2));
+    calls[0].resolve({ ok: false, reason: "invalid" });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(calls[1]).toMatchObject({ draft: body(2), version: 0 });
+  });
+
   it("flush waits for the pending save and returns the saved version", async () => {
     const { save, calls } = fakeSave();
     const saver = createAutosaver(save, 0, (s) => states.push(s), delays);

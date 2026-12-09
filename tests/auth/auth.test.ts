@@ -58,6 +58,20 @@ describe("creator accounts", () => {
     expect(statuses[5]).toBe(429);
   });
 
+  it("trusts only this app's own addresses, not another storyglow-* site on Vercel", async () => {
+    const other = "https://storyglow-other.vercel.app";
+    const login = await auth.handler(
+      new Request(`${ORIGIN}/api/auth/sign-in/email`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: other, "x-forwarded-for": "203.0.113.250" },
+        body: JSON.stringify({ email: "x@example.com", password: "whatever1" }),
+      }),
+    );
+    expect(login.status).toBe(403);
+    const redirect = await auth.handler(new Request(`${ORIGIN}/api/auth/reset-password/x?callbackURL=${other}/`));
+    expect(redirect.headers.get("location") ?? "").not.toContain(other);
+  });
+
   it("sends a visitor without a session cookie from the studio to the login page", () => {
     const res = proxy(new NextRequest(`${ORIGIN}/studio/abc`));
     expect(res.headers.get("location")).toBe(`${ORIGIN}/login`);

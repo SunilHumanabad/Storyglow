@@ -22,6 +22,7 @@ export const LIMITS = {
   textSize: [1, 100],
   depth: [0, 50],
   degrees: 360,
+  position: 1000, // mm from the photo's corner, either way
 } as const;
 
 /** Extruded 3D text standing just off the paper. */

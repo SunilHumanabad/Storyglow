@@ -9,7 +9,7 @@ import { FONTS, LIMITS, type Experience } from "./types";
 export type ExperienceBody = Omit<Experience, "code"> & { setup: FrameSetup };
 
 const keys = <T extends object>(o: T) => Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];
-const mm = z.number().min(-1000).max(1000);
+const mm = z.number().min(-LIMITS.position).max(LIMITS.position);
 const size = (min: number, max: number) => z.number().min(min).max(max);
 const degrees = z.number().min(-LIMITS.degrees).max(LIMITS.degrees);
 

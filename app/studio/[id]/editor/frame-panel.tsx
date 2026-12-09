@@ -10,8 +10,9 @@ import type { ExperienceBody } from "@/lib/experiences/schema";
 import type { ExperienceStatus } from "@/lib/experiences/store";
 import { checkVideoAction } from "../actions";
 import { FrameSetupFields } from "../../frame-setup-fields";
+import type { useAutosave } from "./use-autosave";
 
-type Props = { draft: ExperienceBody; status: ExperienceStatus; measure: Measure; onChange: (draft: ExperienceBody) => void };
+type Props = { draft: ExperienceBody; status: ExperienceStatus; measure: Measure; onChange: ReturnType<typeof useAutosave>["setDraft"] };
 
 export function FramePanel({ draft, status, measure, onChange }: Props) {
   const [link, setLink] = useState("");
@@ -31,7 +32,7 @@ export function FramePanel({ draft, status, measure, onChange }: Props) {
     setChecking(false);
     if ("error" in result) return setVideoError(result.error);
     setLink("");
-    onChange({ ...draft, video: { youtubeId: result.youtubeId } });
+    onChange((latest) => ({ ...latest, video: { youtubeId: result.youtubeId } })); // edits made during the check stay
   }
 
   return (

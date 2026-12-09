@@ -1,11 +1,11 @@
 // The editor's autosave. One save in flight at a time, each carrying the version it was based on. A failed save keeps
 // the edits and retries; a refusal because the experience changed on another device pauses saving until the creator
-// chooses which version to keep. No edit is ever dropped.
+// chooses which version to keep; a save the server refuses outright waits for the next edit. No edit is ever dropped.
 
 import type { ExperienceBody } from "../experiences/schema";
 import type { SaveResult } from "../experiences/store";
 
-export type SaveStatus = "saved" | "saving" | "not-saved" | "conflict";
+export type SaveStatus = "saved" | "saving" | "not-saved" | "conflict" | "refused";
 export type SaverState = {
   status: SaveStatus;
   /** The other device's version, while saving is paused. */
@@ -38,8 +38,10 @@ export function createAutosaver(save: Save, initialVersion: number, onChange: (s
     if (inFlight || paused || !dirty || !latest) return;
     dirty = false;
     let retry = false;
+    let refused = false;
+    const sent = latest;
     set({ status: "saving" });
-    inFlight = save(latest, version)
+    inFlight = save(sent, version)
       .then(
         (r) => {
           if (r.ok) {
@@ -49,7 +51,7 @@ export function createAutosaver(save: Save, initialVersion: number, onChange: (s
             paused = true;
             dirty = true;
             set({ conflict: { version: r.version, draft: r.draft } });
-          } else retry = dirty = true;
+          } else refused = dirty = true; // invalid or not found: retrying the same draft can't help
         },
         () => {
           retry = dirty = true; // offline or a server error: keep the edit
@@ -58,6 +60,7 @@ export function createAutosaver(save: Save, initialVersion: number, onChange: (s
       .finally(() => (inFlight = null));
     await inFlight;
     if (paused) set({ status: "conflict" });
+    else if (refused && latest === sent) set({ status: "refused" });
     else if (dirty) {
       set({ status: "not-saved" });
       schedule(retry ? delays.retry : delays.debounce);
@@ -98,6 +101,5 @@ export function createAutosaver(save: Save, initialVersion: number, onChange: (s
       set({ conflict: null, localCopy: mine, status: "saved" });
       return conflict.draft;
     },
-    dispose: () => clearTimeout(timer),
   };
 }

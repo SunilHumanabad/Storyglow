@@ -37,7 +37,14 @@ export function AuthForm({ mode }: Props) {
 
   const field = "w-full rounded-lg border border-white/20 bg-neutral-900 px-3 py-3 text-white";
   return (
-    <form action={submit} className="w-full max-w-sm space-y-4">
+    <form
+      // Not `action`: React clears a form whose action finishes, and a wrong password shouldn't empty the email.
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit(new FormData(e.currentTarget));
+      }}
+      className="w-full max-w-sm space-y-4"
+    >
       <h1 className="text-xl font-semibold">{signup ? "Create your Storyglow account" : "Log in to Storyglow"}</h1>
       {signup && (
         <label className="block space-y-1">

@@ -4,6 +4,7 @@
 // narrow ones), the frame and video panel, and the save state. Every edit saves itself as a draft.
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { SaveStatus } from "@/lib/editor/autosave";
 import { bounds, measureText, settle, type Element, type Measure, type Typeface } from "@/lib/editor/geometry";
@@ -20,7 +21,13 @@ import { useAutosave } from "./use-autosave";
 
 type Props = { id: string; code: string; name: string; draft: ExperienceBody; version: number; status: ExperienceStatus };
 
-const STATUS_TEXT: Record<SaveStatus, string> = { saved: "Saved", saving: "Saving…", "not-saved": "Not saved yet", conflict: "Not saved: changed on another device" };
+const STATUS_TEXT: Record<SaveStatus, string> = {
+  saved: "Saved",
+  saving: "Saving…",
+  "not-saved": "Not saved yet",
+  conflict: "Not saved: changed on another device",
+  refused: "Not saved: this change can't be saved",
+};
 
 export function SceneEditor({ id, code, name, draft: initialDraft, version, status }: Props) {
   const { draft, setDraft, status: saveStatus, conflict, resolveConflict, localCopy, flush } = useAutosave(id, { draft: initialDraft, version });
@@ -33,6 +40,7 @@ export function SceneEditor({ id, code, name, draft: initialDraft, version, stat
   const [preview, setPreview] = useState(false);
   const [typefaces, setTypefaces] = useState<Partial<Record<FontId, Typeface>>>({});
   const canvasArea = useRef<HTMLDivElement>(null);
+  const router = useRouter();
   const { w, h } = draft.frame.photo;
 
   useEffect(() => {
@@ -57,6 +65,8 @@ export function SceneEditor({ id, code, name, draft: initialDraft, version, stat
   /** Replaces one element, settled off the photo and inside the safe boundary. */
   function commit(sel: Selection, element: Element) {
     const placed = settle(element, draft.frame.photo, measure);
+    const at = "trigger" in placed ? placed.trigger : placed;
+    if (Math.abs(at.x) > LIMITS.position || Math.abs(at.y) > LIMITS.position) return; // a text so long or large its anchor passes the saved bound: keep the last version
     setDraft(
       sel.kind === "text"
         ? { ...draft, texts: draft.texts.map((t, i) => (i === sel.index ? (placed as TextElement) : t)) }
@@ -201,9 +211,9 @@ export function SceneEditor({ id, code, name, draft: initialDraft, version, stat
           <button type="button" className={button} aria-pressed={preview} onClick={() => setPreview(!preview)}>
             {preview ? "Back to editing" : "Preview in 3D"}
           </button>
-          <Link href={`/studio/${id}/try`} className={button}>
+          <button type="button" className={button} onClick={() => void flush().then(() => router.push(`/studio/${id}/try`))}>
             Try in AR
-          </Link>
+          </button>
         </div>
         <div ref={canvasArea}>
           {preview ? (

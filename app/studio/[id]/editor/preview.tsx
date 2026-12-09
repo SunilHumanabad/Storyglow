@@ -1,8 +1,9 @@
 "use client";
 
 // The scene in 3D, tilted as a visitor might hold their phone: the same 3D text the viewer builds, the video's
-// thumbnail on the photo, and the tap boxes' outlines. One WebGL renderer for the preview's life; the scene's contents
-// are rebuilt whenever the draft changes; the video's thumbnail only when the video does.
+// thumbnail on the photo, and the tap boxes' outlines. One WebGL renderer and canvas while the preview is shown (Next
+// hides and reshows the editor on navigation, and a canvas whose context was lost can't be reused); the scene's
+// contents are rebuilt whenever the draft changes; the video's thumbnail only when the video does.
 
 import { useEffect, useRef, useState } from "react";
 import type { Typeface } from "@/lib/editor/geometry";
@@ -24,7 +25,7 @@ type Stage = {
 };
 
 export function Preview({ draft, typefaces }: { draft: ExperienceBody; typefaces: Partial<Record<FontId, Typeface>> }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<Stage | null>(null);
   const [thumb, setThumb] = useState<{ id: string; texture: InstanceType<Three["Texture"]> } | null>(null);
   const youtubeId = draft.video.youtubeId;
@@ -39,7 +40,10 @@ export function Preview({ draft, typefaces }: { draft: ExperienceBody; typefaces
         import("@/lib/ar/text3d"),
       ]);
       if (stopped) return;
-      const el = canvas.current!;
+      const el = document.createElement("canvas");
+      el.className = "block size-full";
+      el.setAttribute("aria-label", "3D preview of the scene");
+      box.current!.append(el);
       const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: true, alpha: true });
       renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
       renderer.setSize(el.clientWidth, el.clientHeight, false);
@@ -61,6 +65,8 @@ export function Preview({ draft, typefaces }: { draft: ExperienceBody; typefaces
       stopped = true;
       made?.renderer.dispose();
       made?.renderer.forceContextLoss();
+      made?.renderer.domElement.remove();
+      setStage(null);
     };
   }, []);
 
@@ -125,5 +131,5 @@ export function Preview({ draft, typefaces }: { draft: ExperienceBody; typefaces
     };
   }, [stage, draft, typefaces, thumb]);
 
-  return <canvas ref={canvas} className="aspect-[4/3] w-full rounded-lg bg-neutral-900" aria-label="3D preview of the scene" />;
+  return <div ref={box} className="aspect-[4/3] w-full overflow-hidden rounded-lg bg-neutral-900" />;
 }
